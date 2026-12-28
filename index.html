@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Braj in 3D</title>
+<meta name="claude:search" content="An explorable 3D model of Braj, India: Govardhan Hill (Giriraj), Barsana and Vrindavan, for phone or desktop. Slide from a bird's-eye view down to eye level, walk the parikrama path, and open 27 landmarks such as Radha Kund, Shriji Temple and Keshi Ghat for their stories, with a small guide for company. Includes the lifting of the hill, the peacock shape, day and night. A virtual pilgrimage, map and temple tour.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;700&family=Yatra+One&display=swap">
+<style>
+/* temple cloth: kumkum maroon panels, marigold accent, over the living landscape */
+:root{color-scheme:dark;--p:#47101f;--p2:#651a2c;--ink:#fff3e2;--dim:#f0c9b4;--gold:#ffb524;--dk:#2b0811}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#e9b98c;color:var(--ink);font:16px/1.5 Mukta,system-ui,sans-serif}
+button{font:600 16px/1.2 Mukta,system-ui,sans-serif;color:var(--ink);background:var(--p);border:0;border-radius:12px;min-height:44px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,[role=slider]:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.go{background:var(--gold);color:var(--dk)}
+button[aria-pressed=true]{background:var(--gold);color:var(--dk)}
+h1,h2{font-family:"Yatra One",Mukta,serif;font-weight:400;margin:0;line-height:1.08}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="3D view of Govardhan, Barsana and Vrindavan. Arrow keys move, Q and E turn, plus and minus change height."></canvas>
+<style>
+#pins{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;pointer-events:auto;background:none;padding:0;min-height:0;display:flex;flex-direction:column;align-items:center;will-change:transform}
+.pin b{background:var(--p);padding:5px 10px;border-radius:9px;font-size:14px;white-space:nowrap}
+.pin i{width:2px;height:16px;background:var(--p)}
+.pin u{width:12px;height:12px;border-radius:50%;background:var(--gold);border:2px solid var(--p)}
+.pin.dot b,.pin.dot i{display:none}
+.pin.on b{background:var(--gold);color:var(--dk)}
+#top{position:fixed;left:0;right:0;top:0;padding:12px 12px 0;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+#top>*{pointer-events:auto}
+#top h1{font-size:26px;color:var(--ink);background:var(--p);padding:9px 14px 7px;border-radius:12px;margin-right:auto}
+#top button{padding:8px 12px}
+#alt{position:fixed;right:10px;top:50%;height:min(270px,36vh);transform:translateY(-62%);width:56px;background:var(--p);border-radius:16px;display:flex;flex-direction:column;align-items:center;padding:6px 0;font-size:13px;font-weight:600;user-select:none;-webkit-user-select:none}
+#alt.up{top:64px;transform:none;height:26vh}
+#rail{flex:1;width:100%;position:relative;touch-action:none;cursor:ns-resize;margin:12px 0}
+#rail::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;border-radius:2px;background:linear-gradient(#8fd0e8,#e7c37c 60%,#b9794a)}
+#knob{position:absolute;left:50%;width:34px;height:22px;margin:-11px 0 0 -17px;border-radius:9px;background:var(--gold)}
+#stick{position:fixed;left:18px;bottom:92px;width:112px;height:112px;border-radius:50%;background:#47101f99;border:2px solid #ffb52488;touch-action:none;display:none}
+#stick i{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px;border-radius:50%;background:var(--gold)}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:0 10px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center;pointer-events:none}
+#bar button{pointer-events:auto;flex:0 1 150px}
+#note{position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;background:var(--dk);border-radius:12px;padding:9px 14px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}
+#note.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:52%;background:var(--p);border-radius:20px 20px 0 0;display:flex;flex-direction:column;transform:translateY(105%);transition:transform .35s;visibility:hidden}
+#sheet.on{transform:none;visibility:visible}
+#sheet header{display:flex;gap:10px;align-items:flex-start;padding:16px 16px 8px}
+#sheet header div{flex:1}
+#sheet h2{font-size:28px}
+#sheet .hi{color:var(--gold);font-size:17px}
+#body{overflow:auto;padding:0 16px 8px;overscroll-behavior:contain}
+#body p{margin:0 0 12px;max-width:66ch}#body h3{margin:4px 0 2px;font-size:16px;color:var(--gold)}
+#body .src{font-size:14px;color:var(--dim)}#body h3+p+.row{margin:0 0 10px}#body a{color:var(--gold);overflow-wrap:anywhere}
+#body .rh{font:400 22px "Yatra One",Mukta,serif;color:var(--ink);margin:18px 0 8px}#body .rh span{font-size:16px;color:var(--gold)}
+.pin.rg b{font:400 20px "Yatra One",Mukta,serif;padding:7px 14px}.pin.me b{background:var(--ink);color:var(--dk);font-size:13px;padding:3px 8px}.pin.me i,.pin.me u{display:none}
+#acts{display:flex;gap:8px;padding:8px 16px calc(14px + env(safe-area-inset-bottom,0px))}
+#acts:empty{display:none}
+#acts button{flex:1;background:var(--p2);padding:8px 6px}#acts button.go{background:var(--gold)}
+.x{background:var(--p2);width:44px;padding:0;font-size:24px}
+.row{display:flex;width:100%;text-align:left;gap:12px;align-items:center;background:var(--p2);margin-bottom:6px;padding:9px 12px}
+.row span{flex:1}.row small{display:block;font-weight:400;color:var(--dim);font-size:14px}
+.row em{font-style:normal;color:var(--gold);font-size:14px}
+#load{position:fixed;inset:0;background:var(--p);display:grid;place-content:center;text-align:center;gap:6px;padding:24px;transition:opacity .6s}
+#load h2{font-size:44px}
+@media(min-width:760px){#sheet{left:14px;right:auto;bottom:14px;top:76px;width:380px;max-height:none;border-radius:18px;transform:translateX(-110%)}#stick{left:auto;right:90px;bottom:30px}}
+@media(max-width:360px){#top h1{font-size:21px}#bar button{font-size:15px;padding:8px}}
+</style>
+<div id="pins"></div>
+<div id="top"><h1>Braj</h1><button id="time" aria-label="Change time of day">Morning</button><button id="snd" aria-pressed="false">Sound</button></div>
+<div id="alt"><span>Sky</span><div id="rail" role="slider" tabindex="0" aria-orientation="vertical" aria-label="Viewing height, ground to sky" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80"><div id="knob"></div></div><span>Ground</span></div>
+<div id="stick" aria-hidden="true"><i></i></div>
+<div id="note" role="status"></div>
+<div id="bar"><button id="walk" class="go">Walk</button><button id="list">Places</button><button id="tales">Legends</button></div>
+<section id="sheet" aria-label="Details"><header><div><h2 id="ttl"></h2><span class="hi" id="hi"></span></div><button class="x" id="shut" aria-label="Close">×</button></header><div id="body"></div><div id="acts"></div></section>
+<div id="load"><h2>ब्रज</h2><span id="lmsg">Raising the hills, filling the kunds</span></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script>
+if(!window.THREE)document.getElementById("lmsg").textContent="The 3D library could not load. Check your connection and reload.";
+else setTimeout(()=>{try{
+// ---------- Landmarks, in parikrama order (clockwise). c = centre, s = where you stand, h = label height, r = view-from-above height 0..1
+const PLACES=[
+{id:'daan',name:'Daan Ghati',hi:'दान घाटी · the pass of the toll',h:15,
+ story:`This was once a narrow gap in the rocks, wide enough for one person at a time. The gopis came through it carrying milk, curd and butter. Krishna and his friends would block the way and demand a <em>daan</em>, a toll, to be paid in butter. The teasing argument that followed is the <em>daan-lila</em>, still sung and acted across Braj.`,
+ see:`The Giriraj temple here is where most pilgrims pour milk over the sacred stone and set off. The main road between Mathura and Deeg still crosses the hill at this gap.`},
+{id:'aanyor',name:'Aanyor',hi:'आन्यौर · “bring more!”',h:11,
+ story:`When the people of Braj worshipped the hill instead of Indra, they heaped up a mountain of food, the first Annakut. The hill took a living form and ate all of it, calling “<em>aur, aur</em>”: more, more! The village takes its name from that cry.`,
+ see:`Annakut is still celebrated the day after Diwali. Near here, by tradition, Madhavendra Puri recovered the hidden Gopal deity later known as Shrinathji. The village lies at the foot of the hill's south-eastern side.`},
+{id:'govind',name:'Govind Kund',hi:'गोविन्द कुण्ड · where Krishna was named Govinda',h:9,
+ story:`After seven days of storm Indra understood whom he had been fighting. He came with Surabhi, the heavenly cow, to ask forgiveness. Surabhi bathed Krishna in her milk, and Indra's elephant Airavata poured water from the heavenly Ganga. Krishna was given the name Govinda, and the water of that bathing became this pond.`,
+ see:`Centuries later the ascetic Madhavendra Puri sat fasting here under a tree. A beautiful boy brought him a pot of milk, then came to him in a dream and showed him where the Gopal deity lay hidden.`},
+{id:'lautha',name:'Punchhari ka Lautha',hi:'पूँछरी का लौठा · the friend who still waits',h:11,
+ story:`When Krishna was leaving for Dwarka he asked his friend Lautha to come too. Lautha would not leave Braj, and vowed not to eat or drink until Krishna returned. Krishna told him he would live without either, and asked him to watch over everyone who walks the parikrama. He is waiting still.`,
+ see:`His broad, vermilion-covered image sits at the southern tip of the hill. Pilgrims stop so that he can witness their walk, and many say it isn't complete without seeing him. <em>Punchh</em> means tail: this is the tail of the hill.`},
+{id:'apsara',name:'Apsara and Naval Kund',hi:'अप्सरा कुण्ड, नवल कुण्ड · ponds of the tail',h:8,
+ story:`Two ponds side by side at the tail of the hill, linked with Krishna's spring rasa dance. In one devotional telling, Radha and the gopis melted with love and filled Apsara Kund, and Krishna, melting too, filled Naval Kund beside it.`,
+ see:`<em>Naval</em> means ever-fresh, ever-young. Naval Kund is also called Punchh Kund, the pond of the tail. This is the quietest, greenest stretch of the walk.`},
+{id:'surabhi',name:'Surabhi Kund',hi:'सुरभि कुण्ड · pond of the wish-giving cow',h:8,
+ story:`Surabhi, the heavenly cow, came down with Indra to honour Krishna, and her milk flowed for his bathing. Krishna's great-grandson Vajranabha is said to have made this pond in her memory.`,
+ see:`Close by is the cave where the saint Raghava Pandit lived. He is remembered for guiding the devotees Narottama and Srinivasa around the hill, telling them the story of each place as they went.`},
+{id:'jati',name:'Jatipura Mukharvind',hi:'जतीपुरा मुखारविन्द · the lotus face',h:11,
+ story:`Here Giriraj has a face. This stone at the foot of the hill is worshipped as the hill's own mouth. It is bathed in milk, then dressed and fed. Some devotees say it was at this spot that Krishna raised the hill on his little finger.`,
+ see:`Jatipura, once called Gopalpur, is a great centre of the Pushtimarg tradition of Vallabhacharya. Shrinathji was first worshipped on this hill, before the deity was carried to Nathdwara in Rajasthan. Annakut here is a huge offering of food.`},
+{id:'mansi',name:'Manasi Ganga',hi:'मानसी गंगा · the Ganga born of the mind',h:9,
+ story:`The villagers longed to bathe in the Ganga, far away. Krishna brought her here by thought alone. <em>Manas</em> is mind, so this is the Ganga of the mind, a sacred river in the shape of a lake.`,
+ see:`Raja Bhagwan Das of Amer is credited with building the stone ghats, and Raja Man Singh with extending them. The Mukut Mukharvind shrine on the bank is another place where the hill's face is bathed in milk.`},
+{id:'hari',name:'Haridev Temple',hi:'हरिदेव मंदिर · the lord of the hill',h:14,
+ story:`Radha and the gopis were waiting, and Krishna was late. They called “Haridev! Haridev!” until he appeared before them as a seven-year-old boy, holding up the hill and carrying his flute.`,
+ see:`Haridev is honoured as presiding deity of Govardhan. The red sandstone temple was built or rebuilt in the 1500s by Raja Bhagwan Das of Amer. The original image was moved for safety in Aurangzeb's reign, and a representative image is worshipped today.`},
+{id:'chak',name:'Chakleshwar Mahadev',hi:'चकलेश्वर महादेव · guardian Shiva',h:12,
+ story:`Shiva stands guard over Govardhan here. Sanatana Goswami came to pray beside the lake but was tormented by mosquitoes. Shiva, the story goes, freed the place of them so that the saint could stay.`,
+ see:`Beside Manasi Ganga. Tradition says the shrine was founded by Vajranabha, and Sanatana Goswami's place of prayer is beside it.`},
+{id:'uddhav',name:'Uddhav Kund',hi:'उद्धव कुण्ड · the friend who became grass',h:8,
+ story:`Krishna sent his learned friend Uddhava to console the gopis. Their love humbled him completely. He asked only to be born as a blade of grass or a creeper in Braj, so that the dust of their feet might fall on him. He is believed to live here still, among the plants.`,
+ see:`The pond lies just across the low ridge from Kusum Sarovar, on your right as you walk north. You can't see it from the road. Tradition says Vajranabha established it with the guidance of the sage Shandilya.`},
+{id:'radha',name:'Radha Kund',hi:'राधा कुण्ड · Radha’s own pond',h:10,
+ story:`When Krishna made his pond, Radha and her friends dug one of their own beside it with their bangles. The waters of every holy river flowed across to fill it. Each then bathed in the other's pond.`,
+ see:`Many Vaishnavas hold this to be the holiest place of all. Sri Chaitanya identified the two lost ponds in 1514, when they were small pools in the rice fields. Raghunatha Dasa Goswami had them dug out in the mid-1500s. Pilgrims bathe in Radha Kund, then Shyam Kund, then Radha Kund again.`},
+{id:'shyam',name:'Shyam Kund',hi:'श्याम कुण्ड · Krishna’s pond',h:9,
+ story:`Krishna had killed Arishtasura, a demon in the form of a bull. The gopis told him that killing a bull was still a sin, and that he must bathe in every holy river. He struck the ground with his heel, and all the rivers came to him.`,
+ see:`Notice the crooked outline. While it was being dug, the Pandavas were revealed in a dream to be living on its bank as trees. Raghunatha Dasa had the diggers go around them, and the pond kept its odd shape.`},
+{id:'kusum',name:'Kusum Sarovar',hi:'कुसुम सरोवर · lake of flowers',h:19,
+ story:`Radha came here to gather flowers, and to meet Krishna. Once her dress caught on the thorns, and a gardener stepped up to free it: Krishna, in disguise. He would pick blossoms here for her garlands.`,
+ see:`The palace-like sandstone front is a memorial. Jawahar Singh built it in the 1760s on the far bank for his father Suraj Mal, the Jat ruler, with smaller cenotaphs for the queens Kishori and Hansiya. Paintings of Krishna's life and of Suraj Mal's court cover the ceilings.`},
+{id:'narada',name:'Narada Kund',hi:'नारद कुण्ड · the sage’s pond',h:9,
+ story:`The sage Narada longed to understand the love of the gopis. He did penance here until the goddess Vrinda appeared and sent him to bathe in Kusum Sarovar. He rose from the water as a gopi himself, saw the dance, and returned to write his verses on devotion, the Bhakti Sutras.`,
+ see:`About 400 m off the main path, down a dirt track south-east of Kusum Sarovar. Few pilgrims come this far.`},
+{id:'shriji',reg:'bar',name:'Shriji Temple',hi:'श्रीजी मंदिर · Radha’s home',h:17,
+ story:`Nanda and Vrishabhanu were close friends. To get away from the cruel king Kamsa they each took their people to a hill. Nanda settled at Nandgaon and Vrishabhanu here, and so this hilltop, Bhanugarh, was where Radha grew up.`,
+ see:`More than 200 steps climb to the temple. Narayan Bhatt is said to have found the lost deities again in the 1500s. Barsana's hills are honoured as Brahma himself: he asked to become a hill here, so that the dust of Radha and Krishna's feet would fall on him. At Holi the women of the town famously chase the men with sticks.`},
+{id:'maan',reg:'bar',name:'Maan Garh',hi:'मान गढ़ · the hill of hurt feelings',h:13,
+ story:`Radha asked Krishna to describe her beauty. He compared her to the moon. But the moon has spots, she thought, and she walked off up this hill, offended, and wouldn't speak to him.`,
+ see:`<em>Maan</em> is the pride of someone who loves and has been hurt. A small temple marks the place, with a view across Barsana.`},
+{id:'mor',reg:'bar',name:'Mor Kuti',hi:'मोर कुटी · the peacock’s cottage',h:9,
+ story:`No apology would bring Radha round. So Krishna came as a peacock, spread his tail and danced for her. She forgot that she was cross, and joined in.`,
+ see:`The little shrine faces Maan Garh across the trees of Gahvar Van. Inside is a painting of the two of them dancing as peacocks.`},
+{id:'khor',reg:'bar',name:'Sankari Khor',hi:'सांकरी खोर · the narrow lane',h:9,
+ story:`The gopis had to pass here with their pots of curd, and the gap lets through only one person at a time. Krishna and his friends would wait and demand a share, and if they were refused, pebbles flew and pots broke. One day the gopis hid in the bushes and ambushed the boys instead.`,
+ see:`The lane runs between Barsana's two hills, one pale and one dark. The scene is still acted out here at a yearly fair.`},
+{id:'pili',reg:'bar',name:'Pili Pokhar',hi:'पीली पोखर · the yellow pond',h:8,
+ story:`Radha's hands were yellow with turmeric. She rinsed them here, and the whole pond turned gold.`,
+ see:`Also called Priya Kund. <em>Pili</em> means yellow. Others link the name with the pilu fruit that Radha and Krishna came here to gather.`},
+{id:'kbm',reg:'vri',name:'Krishna Balaram Mandir',hi:'कृष्ण बलराम मंदिर',h:15,
+ story:`This part of Vrindavan is Raman Reti, the sands of play, where Krishna and his brother Balaram ran about with their friends and their calves.`,
+ see:`Srila Prabhupada opened the white marble temple in 1975. Kirtan, the singing of the holy names, fills the courtyard all day.`},
+{id:'madan',reg:'vri',name:'Madan Mohan Temple',hi:'मदन मोहन मंदिर',h:22,
+ story:`A merchant's boat ran aground in the Yamuna below. He climbed the hill and found Sanatana Goswami, who owned nothing, caring for the deity Madan Mohan. The merchant prayed, and his boat floated free. He gave his profits to build this temple.`,
+ see:`Finished around 1580, it was the first great temple of the Goswamis here. Its tall tower stands on a mound above the river. The original deities are now in Karauli, in Rajasthan.`},
+{id:'kaliya',reg:'vri',name:'Kaliya Ghat',hi:'कालिय घाट · the serpent’s pool',h:14,
+ story:`The many-headed serpent Kaliya had poisoned the river. Krishna climbed a kadamba tree, leapt in, and danced on the serpent's hoods until he gave up. Krishna let him live, and sent him away to the sea.`,
+ see:`A short walk from Madan Mohan Temple. The river has shifted over the years, so the old steps don't always meet the water.`},
+{id:'bihari',reg:'vri',name:'Banke Bihari Temple',hi:'बाँके बिहारी मंदिर',h:12,
+ story:`Swami Haridas sang so beautifully in Nidhivan that Radha and Krishna appeared before him. They became one form, Banke Bihari, so that they could stay.`,
+ see:`Built in the 1860s. The curtain before the deity is drawn every few moments. People say that if you look into his eyes too long he may follow you home.`},
+{id:'nidhi',reg:'vri',name:'Nidhivan',hi:'निधिवन · the grove of treasure',h:8,
+ story:`It is believed that Radha and Krishna still dance here every night. At dusk the gates are locked and everyone leaves, even the monkeys and the birds, people say. A bed and sweets are left ready, and are found disturbed in the morning.`,
+ see:`The low, twisted trees grow in pairs and are said to be the gopis. Banke Bihari first appeared here to Swami Haridas.`},
+{id:'keshi',reg:'vri',name:'Keshi Ghat',hi:'केशी घाट · on the Yamuna',h:15,
+ story:`Kamsa sent Keshi, a demon in the shape of a huge horse. Krishna threw him aside, then thrust his arm into the horse's mouth until the demon fell. Afterwards he bathed in the river here.`,
+ see:`The sandstone waterfront is credited to Queen Lakshmi Devi of Bharatpur, in the 1600s. Every evening lamps are offered to the Yamuna.`},
+{id:'govdev',reg:'vri',name:'Govind Dev Temple',hi:'गोविन्द देव मंदिर',h:15,
+ story:`Rupa Goswami searched Vrindavan for the lost deity of Govinda, and found him. He asked Raja Man Singh to build a home worthy of him.`,
+ see:`Finished in 1590 in red sandstone. Tradition says it had seven storeys, and that the upper ones were pulled down in Aurangzeb's time. The original deity is now in Jaipur.`}];
+// Retold in our own words from what Deena Bandhu das has shared publicly. src = where it comes from. go = scene button.
+const L1=['Vraja-Lila Part One','https://www.goodreads.com/author/show/17957670.Deena_Bandhu_das'];
+const DEENA={
+mansi:{t:`He tells it like this, as a pilgrim on his 2009 parikrama wrote down. Krishna had just killed Vatsasura, a demon who came as a calf. To his friends that was a sin, and they wouldn't play with him until he had bathed in the Ganga. She was much too far away, so he closed his eyes, thought of her, and she came to him.`,src:['Kartik Diaries, 2009','https://kartikdiaries.blogspot.com/']},
+radha:{t:`The gopis' first small pond is still down there under the water. It's called Kankan Kund, from the gold bangles they dug it with, and hardly anyone sees it. Deena Bandhu Prabhu did in 1987, by pure luck: a day later it was covered again. When Radha Kund was pumped out for cleaning in June 2009 he went back and waded around it, and at one point sank to his thigh in the mud.</p><p>Around the banks he brings pilgrims to the samadhi of Raghunatha Dasa Goswami, and to the small hut where Krishnadasa Kaviraja wrote the Chaitanya Charitamrita.`,src:['Kankan Kunda Revealed!','https://www.dandavats.com/?p=7384'],src2:['Radha Kunda Parikrama, 2019','https://www.dandavats.com/?p=71985'],go:'kankan',label:'Lower the water',sub:'See Kankan Kund, the hidden pond'},
+shyam:{t:`In 2009 both ponds were drained and cleaned, Shyam Kund first. Radha Kund was harder. The contractor's pumps were made for water, he reports, and the mud kept choking them.`,src:['Kankan Kunda Revealed!','https://www.dandavats.com/?p=7384']},
+kusum:{t:`Two of his stories meet at this lake. In one, the sage Narada goes under the water here and rises as a gopi. In the other, Krishna's grieving queens come to sing on the bank, and Uddhava steps out to meet them.`,src:L1,go:'queens',label:'Where Uddhava appeared',sub:'Watch the story here'},
+uddhav:{t:`He tells how the queens of Dwarka found Uddhava. They had to come to Kusum Sarovar, just over the ridge, and sing Krishna's names together.`,src:L1,go:'queens',label:'Where Uddhava appeared',sub:'Watch the story'},
+narada:{t:`In his telling it was Vrinda Devi, guardian of these forests, who broke the news to Narada: no man could see the dance. Then she showed him a way.`,src:L1,go:'narada',label:'Narada joins the dance',sub:'Follow him through the hill'},
+apsara:{t:`This end of the hill is where he places the spring rasa dance, the one Narada became a gopi to see.`,src:L1,go:'dance',label:'See the spring dance',sub:'The last part of Narada’s story'},
+shriji:{t:`His long talk on Radha and Krishna in Varsana, over an hour and a half, is free to watch.`,src:['Videos of Deena Bandhu Prabhu','https://www.radha.name/video/dina-bandhu-prabhu']},
+kbm:{t:`He came to serve at this temple in April 1984 and has stayed in Vrindavan ever since. For Kartik 2026 his walk set out from here: first around Srila Prabhupada's samadhi, then the goshala, the home for cows that Prabhupada himself started.`,src:['Vrindavan Temples Parikrama, 2026','https://iskcondesiretree.com/profiles/blogs/vrindavan-temples-parikrama-by-deena-bandhu-das']},
+kaliya:{t:`He brings pilgrims here, and then to the samadhi of Prabodhananda Goswami just behind. There is also a video of him telling the stories of this place in 2004.`,src:['Vrindavan Temples Parikrama, 2026','https://iskcondesiretree.com/profiles/blogs/vrindavan-temples-parikrama-by-deena-bandhu-das'],src2:['videos','https://www.radha.name/video/dina-bandhu-prabhu']},
+madan:{t:`His group visits both temples, the original one and the newer one built after the first was desecrated. Close by are the samadhi of Sanatana Goswami, which he helped to restore, and the little hut where Sanatana used to pray.`,src:['Vrindavan Temples Parikrama, 2026','https://iskcondesiretree.com/profiles/blogs/vrindavan-temples-parikrama-by-deena-bandhu-das']},
+govind:{t:`He has spoken about this pond many times on parikrama, and you can listen to his talks from Govind Kund free online.`,src:['ISKCON Desire Tree audio','https://audio.iskcondesiretree.com/index.php?q=f&f=%2F03_-_ISKCON_Prabhujis%2FISKCON_Prabhujis_-_A_to_J%2FHis_Grace_Dina_Bandhu_Prabhu%2FYatra%2FVrindavan_Parikrama']}};
+const lk=s=>`<a href="${s[1]}">${s[0]}</a>`;
+const dbox=k=>{const q=DEENA[k];return q?`<h3>From Deena Bandhu Prabhu</h3><p>${q.t}</p>${q.go?`<button class="row" data-go="${q.go}"><span>${q.label}<small>${q.sub}</small></span></button>`:''}<p class="src">Source: ${lk(q.src)}${q.src2?', '+lk(q.src2):''}</p>`:''};
+const TALES=[
+{id:'lift',name:'The lifting of the hill',sub:'Seven days under Giriraj',text:`<p>Every year the cowherds of Braj made a great offering to Indra, king of the gods and lord of rain. Krishna, still a small boy, asked them why. It was the hill, he said, that gave them grass, water and shelter. They should honour the hill.</p><p>They did, and Indra was furious. He sent the clouds that end the world. As the flood rose, Krishna slid his hand beneath Govardhan and lifted it on the little finger of his left hand. Everyone came in under it, with their calves and carts.</p><p>He held it for seven days and nights without shifting his feet. Then Indra called off the storm and came to bow. The story is told in the tenth book of the Bhagavata Purana.</p>`},
+{id:'pea',name:'The sleeping peacock',sub:'The shape seen from above',text:`<p>Devotees see the hill as a peacock at rest, its head tucked against its side. Radha Kund and Shyam Kund are the eyes. Kusum Sarovar is the face, Manasi Ganga the neck, and the long tail runs south to end at Punchhari.</p><p>Others see a seated cow. Either way the hill is one living body, and each pond and shrine along the way is a part of it.</p>`},
+{id:'curse',name:'The hill that is sinking',sub:'Pulastya’s curse',text:`<p>The Garga Samhita says Govardhan was the son of the mountain Dronachala. The sage Pulastya wanted a mountain for Kashi and asked to carry him there. Govardhan agreed on one condition: wherever he was set down, he would stay.</p><p>Passing over Braj, Govardhan knew this was his home and made himself unbearably heavy. The sage put him down to rest, and could not lift him again. In anger he cursed the hill to shrink by a single seed each day. Many tellings say a mustard seed. Deena Bandhu Prabhu points out that the Garga Samhita's own word is <em>til</em>, sesame.</p><p>That is why, people say, a mountain once miles high now stands about 30 metres.</p>`},
+{id:'narada',name:'Narada joins the dance',sub:'As told by Deena Bandhu Prabhu',steps:[
+`<p>It was spring, and at Govardhan the rasa dance was about to begin. The sage Narada longed to see it. Vrinda Devi, who tends these forests, had to tell him the rule: no man may enter.</p>`,
+`<p>So she took him to the south-west corner of Kusum Sarovar and pushed him under. A lovely young gopi came up in his place. Her name was Naradi.</p>`,
+`<p>Naradi hurried south to the far end of the hill. There was the dance, and there at last were Radha and Krishna, side by side.</p><p>For Deena Bandhu Prabhu this is the point of the whole story. Seeing one without the other isn't truly seeing them.</p>`]},
+{id:'queens',name:'Where Uddhava appeared',sub:'As told by Deena Bandhu Prabhu',steps:[
+`<p>Krishna had left this world, and his queens came to Braj heartbroken. Beside the Yamuna they met the river goddess and found her at peace. She never felt parted from him, she explained, because Radha had been kind to her.</p><p>They begged to know how they could receive that kindness too. Go to Govardhan, she said, to Kusum Sarovar, and sing his names.</p>`,
+`<p>They came, with King Parikshit and a few people from Hastinapur, and they sang here on the bank. Uddhava, who had been living unseen among the plants, stepped out and stood in front of them.</p>`]},
+{id:'deena',name:'Walk with Deena Bandhu Prabhu',sub:'His books, talks and videos',text:`<p>Deena Bandhu das is a disciple of Srila Prabhupada. He has lived in Vrindavan since 1984 and has led pilgrims around these places since 1985, telling the stories as they go.</p>
+<h3>His book on this hill</h3><p><a href="https://www.amazon.in/Vraja-Lila-Part-Three-Giriraja-Mountains-ebook/dp/B0DBGC6NRX">Vraja-Lila Part Three: Giriraja, The King of Mountains</a> walks the whole Govardhan parikrama, with hundreds of photographs. If you enjoy this model, that's the real guide. Parts One and Two cover the rest of Braj.</p>
+<h3>Watch and listen</h3><p><a href="https://www.radha.name/video/dina-bandhu-prabhu">Videos</a>, including a Govardhan parikrama and a talk at Manasi Ganga<br><a href="${DEENA.govind.src[1]}">Audio talks</a> from places around Braj, including Govind Kund</p>
+<h3>His stories in this model</h3><p>Look for “From Deena Bandhu Prabhu” at Manasi Ganga, Radha Kund, Shyam Kund, Kusum Sarovar, Narada Kund, Uddhav Kund, Govind Kund, Apsara Kund, Shriji Temple, Krishna Balaram Mandir, Madan Mohan Temple and Kaliya Ghat. The small figure who walks beside you is a simple guide made in his honour. It isn't a portrait. They are retold in new words from extracts of his books, his own posts, and a pilgrim's notes of his talks. He hasn't reviewed this model, and any mistakes in it are not his.</p>`},
+{id:'why',name:'Why no one climbs it',sub:'The hill as Krishna himself',text:`<p>For Vaishnavas, Govardhan isn't simply a place where Krishna played. The hill <em>is</em> Krishna, and its stones are worshipped just as a temple image would be. So by tradition you walk around it, often barefoot, and don't set foot on it.</p><p>The full circle is about 21 km and takes roughly five to eight hours. Some pilgrims do it by <em>dandavat</em>, lying full length, marking where their hands reach, and starting again from there.</p><p>This model keeps the custom. You can walk right up to the rocks, but not onto them.</p>`}];
+const ABOUT=`<h3>What comes from real maps</h3><p>Most landmarks are laid out from OpenStreetMap positions, read through Mapcarta. Apsara Kund's comes from Wikimapia, and the Kusum Sarovar monument's from Wikipedia. The line of the hill is drawn through the pins on either side of it. It runs about 7 km, close to the 8 km usually quoted.</p>
+<h3>What is adjusted</h3><p>Ponds and buildings are drawn larger than the map so that you can see them, so some are nudged apart: Radha and Shyam Kund, and the temples around Manasi Ganga, by up to about 100 m. Five spots have no open map position I could find, so I placed them from written directions: Punchhari ka Lautha, Naval Kund, Narada Kund, the Mukut Mukharvind shrine and the hilltop Shrinathji temple. Guides put Chakleshwar on the north bank of Manasi Ganga, but the map puts Sanatana Goswami's place of prayer, which adjoins it, to the south. I followed the map.</p>
+<h3>Barsana and Vrindavan</h3><p>Both towns are at their true distance and direction from Govardhan. Shriji Temple and Krishna Balaram Mandir use OpenStreetMap positions, and the other Vrindavan temples use the Braj Bhoomi directory's. The rest of Barsana, Kaliya Ghat, the course of the Yamuna and the roads between the towns are placed from descriptions, so they're approximate.</p><h3>What is imagined</h3><p>The exact curve of the path between landmarks, the hill's detailed surface, the outlines of the ponds, and the houses, trees and fields. Buildings are simplified, not measured. The hill is drawn about four times taller than true scale. Ground distances are squeezed to about a sixth, so that the walk takes minutes.</p>
+<h3>About the stories</h3><p>These are sacred traditions, and tellings vary between communities. </p>
+<h3>Sources</h3><p>${[['Radha Rani Temple','https://en.wikipedia.org/wiki/Radha_Rani_Temple'],['Barsana places, Braj Rasik','https://www.brajrasik.org/places/barsana'],['Sankari Khor','https://thegaudiyatreasuresofbengal.com/?p=7480'],['Maan Mandir and Sankari Khor','https://brajsansar.com/temple/gehvar-van-sankhari-khor-and-maan-mandir-barsana'],['Shriji Temple position, Mapcarta','https://mapcarta.com/W335867072'],['Vrindavan temple positions, Braj Bhoomi','https://brajbhoomi.com/map/'],['Madan Mohan Temple','https://hindutone.com/temples/india/uttar-pradesh/madan-mohan-temple-vrindavan/'],['Banke Bihari Temple','https://en.wikipedia.org/wiki/Banke_Bihari_Temple'],['Nidhivan','https://en.wikipedia.org/wiki/Nidhivan,_Vrindavan'],['Keshi Ghat, Braj Rasik','https://www.brajrasik.org/articles/5fd3491dfe384a00088702da/keshi-ghat-vrindavan'],['Vrindavan Temples Parikrama 2026, Deena Bandhu das','https://iskcondesiretree.com/profiles/blogs/vrindavan-temples-parikrama-by-deena-bandhu-das'],['Vraja-Lila Part One by Deena Bandhu das, extracts','https://www.goodreads.com/author/show/17957670.Deena_Bandhu_das'],['Kankan Kunda Revealed!, Deena Bandhu das','https://www.dandavats.com/?p=7384'],['Radha Kunda Parikrama 2019, Deena Bandhu das','https://www.dandavats.com/?p=71985'],['Kartik Diaries 2009','https://kartikdiaries.blogspot.com/'],['Deena Bandhu das and his book, ISKCON News','https://iskconnews.org/deena-bandhu-das-re-releases-entrancing-book-of-krishnas-pastimes/'],['Seed in the curse, his comment','https://www.tirthayatra.org/govardhana-hill/#comment-19288'],['Map data © OpenStreetMap contributors, Open Database License','https://www.openstreetmap.org/copyright'],['Mapcarta','https://mapcarta.com/W335565193'],['Apsara Kund, Wikimapia (CC BY-SA)','http://wikimapia.org/2585059/Apsara-Kund'],['Daan Ghati, Wikidata','https://www.wikidata.org/wiki/Q5207371'],['Govardhan Hill','https://en.wikipedia.org/wiki/Govardhan_Hill'],['Govardhana Shila','https://en.wikipedia.org/wiki/Govardhana_Shila'],['Kusum Sarovar','https://en.wikipedia.org/wiki/Kusum_Sarovar'],['Radha Kund','https://en.wikipedia.org/wiki/Radha_Kund'],['Radha and Shyama Kunda, Holy Dham','https://www.holydham.com/?p=3535'],['Govinda Kunda, Holy Dham','https://www.holydham.com/?p=3480'],['Punchari ka Lautha, Braj Rasik','https://www.brajrasik.org/articles/621d2c84bd345a00095f3afb/punchari-ka-lautha-govardhan'],['Uddhava Kunda, Braj Rasik','https://www.brajrasik.org/articles/5b64384a4b7ba00054cbe6a0/uddhava-kunda'],['Temples of Govardhan','https://www.vrindavanmathuraguide.com/mathura-vrindavan-temples/govardhan-temples-and-mukharvind'],['Parikrama landmarks, Sanskriti','https://www.sanskritimagazine.com/?p=21985'],['Parikrama guide, Vrajraj','https://vrajraj.com/discover-braj/govardhan-parikrama/'],['Govardhan, Vrindavan Forest','https://www.vrindavanforest.com/portfolio/govardhan/'],['Manasi Ganga','https://a108.net/blogs/entry/29719-manasi-ganga%C2%A0-saints-and-legends-of-govardhan%E2%80%99s-largest-water-body/'],['Bhagavata Purana 10.27','https://vedabase.io/en/library/sb/10/27/advanced-view/'],['Govardhana’s appearance','https://www.tirthayatra.org/?p=31728'],['Kusum Sarovara and Narada','https://iskcondesiretree.com/page/kusum-sarovara']].map(s=>`<a href="${s[1]}">${s[0]}</a>`).join('<br>')}</p>`;
+
+const REG={gov:{name:'Govardhan',hi:'गोवर्धन',c:[-20,-25],yaw:.68,a:.9},bar:{name:'Barsana',hi:'बरसाना · Varshana',c:[-876,-1748],yaw:.05,a:.52},vri:{name:'Vrindavan',hi:'वृन्दावन',c:[2252,-1022],yaw:0,a:.56}};
+// ---------- World. 1 unit = 10 m on the map; people are 1.2 units tall, so distances feel squeezed.
+THREE.ColorManagement.legacyMode=false;
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),TAU=Math.PI*2,clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t,sm=t=>t*t*(3-2*t);
+let seed=7;const R=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},rr=(a,b)=>a+(b-a)*R();
+const hash=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
+const noise=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),f=sm(x-i),g=sm(y-j);return mix(mix(hash(i,j),hash(i+1,j),f),mix(hash(i,j+1),hash(i+1,j+1),f),g)};
+const fbm=(x,y)=>noise(x,y)*.55+noise(x*2.1,y*2.1)*.3+noise(x*4.3,y*4.3)*.15;
+const cv=document.getElementById('c');
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
+let dpr=Math.min(devicePixelRatio||1,1.75);ren.setPixelRatio(dpr);
+ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.shadowMap.autoUpdate=false;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(58,1,.25,8000);
+scene.fog=new THREE.Fog('#fff',100,1500);
+const hemi=new THREE.HemisphereLight('#fff','#a87',1),sun=new THREE.DirectionalLight('#fff',2);
+sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);Object.assign(sun.shadow.camera,{left:-75,right:75,top:75,bottom:-75,near:10,far:500});sun.shadow.bias=-.0008;sun.shadow.normalBias=.12;
+scene.add(hemi,sun,sun.target);
+// every surface gets the same fine world-space grain so nothing looks like bare plastic
+const GR=`float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float gn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(gh(i),gh(i+vec2(1,0)),f.x),mix(gh(i+vec2(0,1)),gh(i+vec2(1,1)),f.x),f.y);}`;
+function grain(m,amt=.3,course=0,freq=1,extra=''){m.onBeforeCompile=s=>{
+ s.vertexShader='varying vec3 vWp;varying float vNy;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvNy=(modelMatrix*vec4(normal,0.)).y;vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWp=(modelMatrix*wq).xyz;');
+ s.fragmentShader='varying vec3 vWp;varying float vNy;\n'+GR+'\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ {vec3 q=vWp*${freq.toFixed(2)};float far=clamp(1.-length(vViewPosition)/260.,0.,1.);float g=gn(q.xz*1.3+q.y)*.5+gn(q.xy*4.+q.z*3.)*.3+gn(q.zy*11.+q.x*7.)*.2*far;
+ diffuseColor.rgb*=1.+${amt.toFixed(2)}*(g-.5)*2.;float nr=clamp(1.-length(vViewPosition)/45.,0.,1.);diffuseColor.rgb*=1.+nr*${amt.toFixed(2)}*(gn(vWp.xz*7.+vWp.y*5.)*.6+gn(vWp.xz*23.+vWp.y*17.)*.7-.65);${extra}${course?`float l=fract(vWp.y*1.6);vec2 tq=fract(vWp.xz*vec2(.62,.62)+vec2(floor(vWp.z*.62)*.5,0.));float up=smoothstep(.8,.95,abs(vNy));float jt=mix(min(l,1.-l),min(min(tq.x,1.-tq.x),min(tq.y,1.-tq.y))*.8,up);diffuseColor.rgb*=1.-.2*far*(1.-smoothstep(.0,.06,jt));`:''}}`)};
+ m.customProgramCacheKey=()=>'g'+amt+course+freq+extra.length;return m}
+const lam=(o={},...g)=>grain(new THREE.MeshLambertMaterial({vertexColors:true,...o}),...g);
+const stone=lam({side:THREE.DoubleSide},.16,1);
+// ---------- geometry batcher
+const C=h=>new THREE.Color(h),K={sand:C('#d99e66'),pink:C('#c47f58'),pale:C('#efd3a9'),white:C('#f3e8d6'),gold:C('#e8a51f'),red:C('#a5432c'),dark:C('#3b2016'),saf:C('#f07a13'),verm:C('#d6361c'),blue:C('#2f7fb0'),step:C('#d2a47c'),grey:C('#a39688')};
+const O=new THREE.Object3D();
+class Bat{constructor(){this.p=[];this.n=[];this.c=[];this.m=new THREE.Matrix4()}
+ at(x,z,ry=0,s=1,y=0){this.m.compose(V(x,y,z),new THREE.Quaternion().setFromAxisAngle(V(0,1,0),ry),V(s,s,s));return this}
+ add(g,col,x=0,y=0,z=0,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0){const q=g.index?g.toNonIndexed():g.clone();O.position.set(x,y,z);O.scale.set(sx,sy,sz);O.rotation.set(rx,ry,rz);O.updateMatrix();q.applyMatrix4(new THREE.Matrix4().multiplyMatrices(this.m,O.matrix));
+  const P=q.attributes.position.array,N=q.attributes.normal.array;for(let i=0;i<P.length;i++){this.p.push(P[i]);this.n.push(N[i])}for(let i=0;i<P.length/3;i++)this.c.push(col.r,col.g,col.b);return this}
+ box(col,x,y,z,w,h,d,ry=0){return this.add(BOX,col,x,y+h/2,z,w,h,d,0,ry)}
+ cyl(col,x,y,z,r,h,r2=r){return this.add(r2===r?CYL:CON(r2/r),col,x,y+h/2,z,r,h,r)}
+ quad(a,b,c,d,col){for(const v of[a,b,c,a,c,d]){this.p.push(...v)}const n=V(...b).sub(V(...a)).cross(V(...c).sub(V(...a))).normalize();for(let i=0;i<6;i++){this.n.push(n.x,n.y,n.z);this.c.push(col.r,col.g,col.b)}return this}
+ geo(){const g=new THREE.BufferGeometry();for(const[k,a]of[['position',this.p],['normal',this.n],['color',this.c]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,3));return g}
+ mesh(m=stone,sh=true){const o=new THREE.Mesh(this.geo(),m);o.castShadow=o.receiveShadow=sh;return o}}
+const BOX=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(1,1,1,10),cc={},CON=k=>cc[k=+k.toFixed(2)]||(cc[k]=new THREE.CylinderGeometry(k,1,1,12));
+const lathe=(pts,n=18)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),n);
+const DOME=lathe([[1.06,0],[1.1,.18],[1.08,.42],[.96,.68],[.72,.92],[.4,1.08],[.14,1.17],[.05,1.3]]),FIN=lathe([[.0,1],[.05,.75],[.16,.62],[.05,.5],[.22,.3],[.07,.16],[.12,0]].reverse(),8),AMA=(()=>{const g=new THREE.SphereGeometry(1,24,8),p=g.attributes.position;for(let i=0;i<p.count;i++){const a=Math.atan2(p.getZ(i),p.getX(i)),k=1+.1*Math.cos(a*12);p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}return g})();
+const ARCH=(()=>{const s=new THREE.Shape();s.moveTo(-.5,0);s.lineTo(-.5,.6);s.quadraticCurveTo(-.48,.84,0,1);s.quadraticCurveTo(.48,.84,.5,.6);s.lineTo(.5,0);return new THREE.ShapeGeometry(s,5)})();
+const dome=(b,x,y,z,r,col)=>b.add(DOME,col,x,y,z,r,r,r).add(FIN,K.gold,x,y+r*1.22,z,r*.55,r*.7,r*.55);
+function chhatri(b,x,y,z,r,h,col,dc=col,n=8){b.cyl(col,x,y,z,r*1.15,.25);for(let i=0;i<n;i++){const a=(i+.5)/n*TAU;b.box(col,x+Math.cos(a)*r*.88,y,z+Math.sin(a)*r*.88,r*.15,h,r*.15,-a)}b.cyl(col,x,y+h,z,r*1.45,.18,r*1.1);b.cyl(col,x,y+h+.18,z,r*1.02,.3);dome(b,x,y+h+.48,z,r*.9,dc)}
+function arches(b,x,y,z,len,n,h,ry,fr=K.pale){const st=len/n,c=Math.cos(ry),s=Math.sin(ry);for(let i=0;i<n;i++){const o=(i+.5)*st-len/2,X=x+c*o,Z=z-s*o;b.add(ARCH,fr,X+s*.03,y,Z+c*.03,st*.82,h*1.1,1,0,ry);b.add(ARCH,K.dark,X+s*.07,y,Z+c*.07,st*.6,h*.95,1,0,ry)}}
+function shikhara(b,x,y,z,w,h,col,trim=K.pale){const N=16;for(let i=0;i<N;i++){const t=i/N,s=w*(1-.7*Math.pow(t,1.9)),hh=h/N;b.box(i%4==3?trim:col,x,y+t*h,z,s*.84,hh,s*.84);b.box(col,x,y+t*h,z,s*.5,hh*.86,s);b.box(col,x,y+t*h,z,s,hh*.86,s*.5)}
+ b.add(AMA,trim,x,y+h+w*.06,z,w*.23,w*.1,w*.23);b.add(FIN,K.gold,x,y+h+w*.13,z,w*.24,w*.3,w*.24);b.cyl(K.dark,x+w*.12,y+h,z,.04,w*.62);b.add(new THREE.ConeGeometry(1,1,3),K.saf,x+w*.12+w*.2,y+h+w*.52,z,w*.1,w*.42,.03,0,0,-Math.PI/2)}
+function temple(b,w,h,col,trim=K.pale,dc=K.white){b.box(trim,0,0,w*.3,w*1.7,.7,w*2.5);b.box(col,0,.7,-w*.35,w*1.05,w*.8,w*1.05);b.box(trim,0,.7+w*.8,-w*.35,w*1.16,.22,w*1.16);shikhara(b,0,.9+w*.8,-w*.35,w,h,col,trim);
+ b.box(col,0,.7,w*.62,w*1.2,w*.62,w*.95);b.box(trim,0,.7+w*.62,w*.62,w*1.34,.22,w*1.08);dome(b,0,.9+w*.62,w*.62,w*.38,dc);arches(b,0,.7,w*1.1,w*1.1,3,w*.5,0,trim);arches(b,w*.61,.7,w*.62,w*.85,2,w*.48,Math.PI/2,trim);arches(b,-w*.61,.7,w*.62,w*.85,2,w*.48,-Math.PI/2,trim);b.box(trim,0,0,w*1.7,w*.9,.35,w*.35);
+ for(const s of[-1,1])chhatri(b,s*w*.66,.7,w*1.35,w*.13,w*.3,trim,dc,4)}
+// ---------- hill: two ridges with the town gap between them
+const curve=a=>{const c=new THREE.CatmullRomCurve3(a.map(p=>V(p[0],0,p[1])));c.arcLengthDivisions=400;return c};
+// Map pins as [lat, lon]. (c) OpenStreetMap contributors via Mapcarta: daan, mansi, sanatana, uddhav, kusum, radha, shyam, aanyor, govind, surabhi.
+// hari and jati are worked out from distances Mapcarta gives to neighbouring OSM features. apsara: Wikimapia. ll() converts to model units.
+const ll=(la,lo)=>[(lo-77.463)*9870,-(la-27.488)*11080];
+const PIN={daan:[27.4954,77.46289],hari:[27.49686,77.4643],mansi:[27.498953,77.463881],sanatana:[27.49839,77.46402],uddhav:[27.513855,77.476646],kusum:[27.511979,77.478395],radha:[27.525143,77.491346],shyam:[27.5252,77.4925],jati:[27.47337,77.44261],aanyor:[27.474428,77.445835],govind:[27.468633,77.440682],surabhi:[27.467132,77.436148],apsara:[27.45917,77.42972]};
+const pin=k=>ll(...PIN[k]);
+const S=curve([[-13,-65],[-62,-3],[-111,59],[-161,122],[-187,161],[-237,214],[-284,266],[-321,307]]),N=curve([[170,-314],[140,-281],[112,-249],[82,-213],[52,-176]]);
+const RID=[{c:S,W:t=>13*Math.pow(Math.sin(Math.PI*clamp(t*.93+.035)),.38)*(1-.32*Math.exp(-(((t-.72)/.13)**2))),H:t=>12.5*Math.pow(clamp(t/.4),.75)*Math.pow(clamp((1-t)/.4),.45)*.92+1.2,n:240},{c:N,W:t=>4.6*Math.pow(Math.sin(Math.PI*clamp(t*.94+.03)),.4),H:t=>3.4*Math.pow(Math.sin(Math.PI*clamp(t*.9+.05)),.6),n:90}];
+RID.forEach(r=>{r.s=[];for(let i=0;i<=160;i++){const t=i/160,p=r.c.getPointAt(t),d=r.c.getTangentAt(t);r.s.push({t,x:p.x,z:p.z,nx:-d.z,nz:d.x,w:r.W(t),h:r.H(t)})}});
+const samp=r=>{r.s=[];for(let i=0;i<=160;i++){const t=i/160,p=r.c.getPointAt(t),d=r.c.getTangentAt(t);r.s.push({t,x:p.x,z:p.z,nx:-d.z,nz:d.x,w:r.W(t),h:r.H(t)})}return r};
+// +off = east side of the south ridge
+const off2=c=>(t,off=0)=>{const p=c.getPointAt(clamp(t)),d=c.getTangentAt(clamp(t));return[p.x+d.z*off,p.z-d.x*off]},Sp=off2(S),Np=off2(N),tOf=(c,q)=>{let b=0,m=1e9;for(let i=0;i<=400;i++){const p=c.getPointAt(i/400),l=Math.hypot(p.x-q[0],p.z-q[1]);if(l<m){m=l;b=i/400}}return b};
+const TT={};TT.nath=.985;for(const k of['jati','aanyor','govind','surabhi'])TT[k]=tOf(S,pin(k));TT.uddhav=tOf(N,pin('uddhav'));TT.kusum=tOf(N,[143,-272]);
+const prof=(r,t,v,x,z)=>{const a=Math.pow(Math.max(0,1-Math.pow(Math.abs(v),2)),1.05),n=fbm(x*.1,z*.1),g=1-Math.abs(noise(x*.17+9,z*.17)*2-1);return r.H(t)*a*(.62+.5*n+.22*g)-.35*(1-a)};
+function near(x,z){let b=null,bd=1e9;for(const r of RID)for(const q of r.s){const d=Math.hypot(x-q.x,z-q.z)-q.w;if(d<bd){bd=d;b=[r,q]}}return{d:bd,r:b[0],q:b[1]}}
+function hillY(x,z){const k=near(x,z);if(k.d>0)return 0;const v=(x-k.q.x)*k.q.nx+(z-k.q.z)*k.q.nz;return Math.max(0,prof(k.r,k.q.t,v/k.q.w,x,z))}
+const gyAt=(x,z)=>{if(x>-600||z>-1400)return 0;const k=near(x,z);if(!k.r.climb||k.d>0)return 0;return hillY(x,z)};
+const hill=new THREE.Group(),under=new THREE.Group();scene.add(hill);hill.add(under);under.visible=false;
+const hillMat=lam({},.5,0,1),rockC=[C('#8f6549'),C('#6e5444'),C('#b08a67'),C('#7a4f3c')],grC=[C('#77773a'),C('#59662f')];
+function mkHill(r,G1,G2,tint){for(const dn of G2?[0,1]:[0]){const M=26,P=[],Q=[],I=[],c=C('#000');for(let i=0;i<=r.n;i++){const t=i/r.n,p=r.c.getPointAt(t),d=r.c.getTangentAt(t),w=r.W(t);for(let j=0;j<=M;j++){const v=j/M*2-1,x=p.x-d.z*v*w,z=p.z+d.x*v*w,y=prof(r,t,v,x,z);P.push(x,dn?-Math.max(0,y)*(.55+.5*noise(x*.25,z*.25))-.1:y,z);
+   const n=fbm(x*.16+30,z*.16);c.copy(rockC[0]).lerp(rockC[n>.5?2:1],clamp(Math.abs(n-.5)*4));if(tint)c.lerp(tint,.5);if(!dn)c.lerp(grC[j%2],clamp((fbm(x*.07+5,z*.07+80)-.4)*3.2)*.75);else c.multiplyScalar(.75);Q.push(c.r,c.g,c.b);
+   if(i<r.n&&j<M){const a=i*(M+1)+j,b=a+M+1;dn?I.push(a,b,a+1,b,b+1,a+1):I.push(a,a+1,b,b,a+1,b+1)}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Q,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,hillMat);m.receiveShadow=true;m.castShadow=!dn;(dn?G2:G1).add(m)}}
+for(const r of RID)mkHill(r,hill,under);
+// ---------- kunds
+const rect=(w,d)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
+const axis=(t,c=S)=>{const d=c.getTangentAt(t);return Math.atan2(d.x,d.z)};
+const KU={mansi:{c:pin('mansi'),g:rect(28,15)},kusum:{c:Np(TT.kusum,28),g:rect(23,31),ry:axis(TT.kusum,N)},uddhav:{c:Np(TT.uddhav,-11),g:rect(9,10),ry:axis(TT.uddhav,N)},radha:{c:[pin('radha')[0]-8,pin('radha')[1]],g:[[-9,-7],[1.5,-8.4],[9.5,-7],[9,6.5],[1,8.2],[-8.6,7]]},shyam:{c:[pin('shyam')[0]+6,pin('shyam')[1]-1],g:[[-9,-6.6],[-3,-9.4],[4.5,-7],[10.5,-8.6],[9,-1],[10.5,6.8],[1.5,8.6],[-4.5,5.8],[-9,7.2]]},narada:{c:[190,-214],g:rect(11,10)},govind:{c:Sp(TT.govind,16),g:rect(10.5,13),ry:axis(TT.govind)},surabhi:{c:Sp(TT.surabhi,-15.5),g:rect(9,10),ry:axis(TT.surabhi)},apsara:{c:[pin('apsara')[0]+1,pin('apsara')[1]+1],g:rect(11,8.5)},naval:{c:[-311.5,319],g:rect(9,8)}};
+const inP=(p,x,z)=>{let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[c,d]=p[j];if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)k=!k}return k};
+const inset=(p,o)=>p.map((q,i)=>{const a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length];const e=(u,v)=>{const l=Math.hypot(v[0]-u[0],v[1]-u[1]);return[-(v[1]-u[1])/l,(v[0]-u[0])/l]},m=e(a,q),n=e(q,b),k=1+m[0]*n[0]+m[1]*n[1];return[q[0]+(m[0]+n[0])/k*o,q[1]+(m[1]+n[1])/k*o]});
+const waterU={t:{value:0},sky:{value:C('#fff')},deep:{value:C('#1f5a4c')},sunD:{value:V(0,1,0)},sunC:{value:C('#fff')},fogC:{value:C('#fff')},fog:{value:new THREE.Vector2(100,1500)}};
+const water=new THREE.ShaderMaterial({uniforms:waterU,transparent:true,vertexShader:`varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
+ fragmentShader:`varying vec3 w;uniform float t;uniform vec3 sky,deep,sunD,sunC,fogC;uniform vec2 fog;${GR}
+ void main(){vec3 e=cameraPosition-w;float D=length(e);e/=D;vec2 p=w.xz;float k=1./(1.+D*.012);
+ vec2 g=vec2(gn(p*1.7+t*.5)-gn(p*1.7+vec2(.35,0)+t*.5),gn(p*1.9-t*.4)-gn(p*1.9+vec2(0,.35)-t*.4))*.5*k+vec2(sin(p.x*.9+t),cos(p.y*.8+t*1.2))*.014*k;
+ vec3 n=normalize(vec3(g.x,1.,g.y));float f=.04+.8*pow(1.-max(dot(n,e),0.),4.);vec3 c=mix(deep*(.8+.4*gn(p*.15)),sky,f*.85);
+ c+=sunC*pow(max(dot(reflect(-e,n),sunD),0.),220.)*1.6;c=mix(c,fogC,smoothstep(fog.x,fog.y,D));
+ gl_FragColor=vec4(c,mix(.9,.6,f));
+ #include <tonemapping_fragment>
+ #include <encodings_fragment>
+ }`});
+const lamps=[],gh=new Bat();
+for(const k in KU){const u=KU[k],a=u.ry||0,co=Math.cos(a),si=Math.sin(a);u.p=u.g.map(([x,z])=>[u.c[0]+x*co+z*si,u.c[1]-x*si+z*co]);u.r=Math.max(...u.g.map(q=>Math.hypot(...q)));
+ const wd=.6,ng=6;const lp=u.p.length,out=inset(u.p,-1.6);
+ for(let s=-1;s<ng;s++){const A=s<0?out:inset(u.p,s*wd),B=inset(u.p,(s+1)*wd),y=s<0?.12:-.36*s-.05,y2=-.36*(s+1)-.05;const col=s<0?K.pale:s%2?K.step:K.sand,rc=K.pink;
+  for(let i=0;i<lp;i++){const j=(i+1)%lp,[a0,a1]=A[i],[b0,b1]=A[j],[c0,c1]=B[j],[d0,d1]=B[i];gh.quad([a0,y,a1],[d0,y,d1],[c0,y,c1],[b0,y,b1],col);gh.quad([d0,y,d1],[d0,y2,d1],[c0,y2,c1],[c0,y,c1],rc)}}
+ const pool=inset(u.p,2.35),sh=new THREE.Shape(pool.map(q=>new THREE.Vector2(q[0],-q[1]))),g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,water);m.position.y=-1.45;m.renderOrder=2;scene.add(m);u.pool=pool;u.water=m;
+ const fl=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(inset(u.p,-1).map(q=>new THREE.Vector2(q[0],-q[1])))).rotateX(-Math.PI/2),k==='radha'?new THREE.MeshLambertMaterial({color:'#5d4430'}):new THREE.MeshBasicMaterial({color:'#0e2b27'}));fl.position.y=k==='kusum'?-22:-3;scene.add(fl);
+ const e=inset(u.p,.7);for(let i=0;i<lp;i++){const[x,z]=e[i],[X,Z]=e[(i+1)%lp],L=Math.hypot(X-x,Z-z),n=Math.max(1,Math.round(L/1.6));for(let j=0;j<n;j++)lamps.push(mix(x,X,j/n),-.15,mix(z,Z,j/n))}}
+// ---------- path
+const east=[.03,.13,.25,.37,.49,.61,.72,.83,.92].map(t=>Sp(t,25)),west=[.93,.84,.75,.65,.55,.43,.31,.19,.08].map(t=>Sp(t,-25));
+const route=new THREE.CatmullRomCurve3([[10,-76],...east,[-299,330],[-319,333],[-340,335],[-353,324],...west,[-30,-78],[-24,-100],[-15,-122],[-10,-142],[18,-163],Np(.9,-17),Np(.65,-18),Np(.4,-19),Np(.18,-20),Np(.02,-18),[205,-374],[243,-412],[254,-427],[276,-431],[302,-432],[319,-419],[316,-394],[292,-389],[262,-384],[238,-357],[212,-322],Np(TT.kusum-.13,45),Np(TT.kusum,46),Np(TT.kusum+.14,42),[122,-209],[88,-174],[58,-142],[40,-116],[30,-92]].map(p=>V(p[0],0,p[1])),true,'centripetal');route.arcLengthDivisions=1500;
+const RL=route.getLength(),RP=[];for(let i=0;i<900;i++){const p=route.getPointAt(i/900);RP.push([p.x,p.z])}
+const pathD=(x,z)=>{let b=1e9;for(let i=0;i<900;i+=2){const d=Math.hypot(RP[i][0]-x,RP[i][1]-z);if(d<b)b=d}return b};
+{const P=[],I=[],n=900,cs=[],c1=C('#dcb88c'),c2=C('#c89a6a');for(let i=0;i<=n;i++){const t=(i%n)/n,p=route.getPointAt(t),d=route.getTangentAt(t);[-2.6,0,2.6].forEach((o,k)=>{P.push(p.x-d.z*o,.05,p.z+d.x*o);const c=k==1?c1:c2;cs.push(c.r,c.g,c.b)});if(i<n){const a=i*3;I.push(a,a+1,a+3,a+1,a+4,a+3,a+1,a+2,a+4,a+2,a+5,a+4)}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(cs,3));g.setIndex(I);g.computeVertexNormals();if(g.attributes.normal.getY(0)<0){I.reverse();g.setIndex(I);g.computeVertexNormals()}
+ const m=new THREE.Mesh(g,lam({polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4},.3));m.receiveShadow=true;scene.add(m)}
+// ---------- landmarks
+const RG={shriji:[[-888,-1797],[-847,-1800]],maan:[[-908,-1682],[-893,-1671]],mor:[[-889,-1705],[-878,-1698]],khor:[[-889.5,-1737],[-888.6,-1717]],pili:[[-845,-1833],[-845,-1820]],
+kbm:[ll(27.57232,77.67739),[2116,-914]],madan:[ll(27.5803,77.6877),[2204,-1003]],kaliya:[[2189.5,-1052],[2203,-1030]],bihari:[ll(27.5806,77.6924),[2264,-1008]],nidhi:[ll(27.5827,77.6949),[2289,-1030]],keshi:[ll(27.5873,77.6987),[2327,-1140]],govdev:[ll(27.5814,77.6994),[2333,-1010]]},RR={shriji:.25,maan:.23,mor:.19,khor:.18,pili:.18,kbm:.24,madan:.27,kaliya:.18,bihari:.21,nidhi:.22,keshi:.25,govdev:.24};
+const LM=Object.fromEntries(PLACES.map(p=>[p.id,p]));for(const k in RG)Object.assign(LM[k],{c:RG[k][0],s:RG[k][1],r:RR[k]});
+const solid=[],put=(id,c,s,r=.3)=>Object.assign(LM[id],{c,s,r}),blk=(x,z,r)=>solid.push([x,z,r]);
+const face=(a,b)=>Math.atan2(b[0]-a[0],b[1]-a[1]);// building front (+z) towards b
+const bt=new Bat();
+const ch=(q,s,h,c,dc)=>{bt.at(...q,0,s);chhatri(bt,0,.15,0,1.4,h,c,dc);blk(...q,s*1.7)};
+{// Daan Ghati
+ const c=pin('daan'),s=[15,-77];put('daan',c,s,.25);bt.at(...c,face(c,s),.8);temple(bt,6.4,11,K.saf.clone().lerp(K.white,.45),K.white,K.saf);for(const q of[-1,1])chhatri(bt,q*7.5,0,9,1.2,2.6,K.white,K.saf);blk(...c,6.5);
+ bt.at(12,-88,.1,.8);for(const q of[-1,1])bt.box(K.pink,q*4.6,0,0,1.5,6.4,1.5);bt.box(K.pink,0,6,0,11.6,1.3,1.7);bt.box(K.pale,0,7.3,0,12.4,.25,2.2);for(const q of[-4.6,0,4.6])chhatri(bt,q,7.5,0,.8,1.3,K.pale,K.gold,6);
+ // Aanyor, with the Annakut food mountain
+ {const c=Sp(TT.aanyor,17),s=Sp(TT.aanyor,26);put('aanyor',c,s,.22);bt.at(...c,face(c,s),.8);temple(bt,3.4,6.6,K.white,K.pale,K.saf);blk(...c,3.8);const m=Sp(TT.aanyor+.022,18);bt.at(...m,0,.8);bt.cyl(K.pale,0,0,0,3,.4);bt.add(new THREE.ConeGeometry(1,1,14),C('#fff2cf'),0,1.7,0,2,2.6,2);for(let i=0;i<14;i++){const a=i/14*TAU;bt.add(new THREE.SphereGeometry(1,7,5),[K.saf,K.gold,C('#7a9a2c'),K.verm][i%4],Math.cos(a)*2.4,.62,Math.sin(a)*2.4,.34,.26,.34)}blk(...m,2.4)}
+ // Govind Kund
+ {const u=KU.govind;put('govind',u.c,Sp(TT.govind,26),.2);const w=Sp(TT.govind+.035,35);bt.at(...w,face(w,u.c),.85);temple(bt,3.4,6.5,K.pink,K.pale);blk(...w,4.4);for(const q of u.p)ch(q,.6,2.1,K.sand,K.white)}
+ // Punchhari
+ {const c=[-339.5,323],s=[c[0],335.5];put('lautha',c,s,.2);bt.at(...c,0,.72);bt.box(K.pale,0,0,0,11,.6,9);bt.box(K.verm.clone().lerp(K.saf,.4),0,.6,-1.6,9,4.6,5);bt.box(K.white,0,5.2,-1.6,9.8,.35,5.8);for(const q of[-4,-1.6,1.6,4])bt.box(K.white,q,.6,3.6,.45,4,.45);bt.box(K.white,0,4.6,2.2,10,.4,3.6);dome(bt,0,5.5,-1.6,2.3,K.white);
+  bt.add(ARCH,K.dark,0,.62,.95,3.4,3.9,1);{const s=(x,y,z,a,b,c2,rz=0,cl=K.verm)=>bt.add(new THREE.SphereGeometry(1,20,14),cl,x,y,z,a,b,c2,0,0,rz);s(0,1.05,1.35,1.5,.5,.62);s(0,1.9,1.25,.98,1,.5);s(0,2.5,1.25,1.12,.5,.46);for(const q of[-1,1]){s(q*1.12,2,1.35,.26,.75,.28,q*.28);s(q*.8,1.32,1.7,.52,.2,.24,q*.3);s(q*.2,3.34,1.72,.13,.05,.05,0,K.white);s(q*.2,3.34,1.76,.05,.045,.03,0,K.dark)}s(0,2.95,1.3,.3,.3,.3);s(0,3.3,1.3,.46,.56,.44);s(0,3.72,1.26,.5,.26,.48,0,K.saf);s(0,3.95,1.26,.2,.2,.2,0,K.gold);bt.add(new THREE.TorusGeometry(.62,.09,6,24),K.gold,0,2.35,1.55,1,1.25,.6,.1)} blk(...c,4.6)}
+ {put('apsara',KU.apsara.c,[-320,330],.21);for(const q of[KU.apsara.p[1],KU.naval.p[2]])ch(q,.6,2,K.white,K.pink)}
+ // Surabhi + Raghava Pandit's cave
+ {put('surabhi',KU.surabhi.c,Sp(TT.surabhi,-26),.19);ch(KU.surabhi.p[0],.7,2.2,K.pink,K.white);const v=Sp(TT.surabhi+.07,-12.5);bt.at(...v,face(v,Sp(TT.surabhi+.07,-40)),.8);bt.box(K.grey,0,0,0,4.6,3,3);bt.box(K.white,0,0,1.5,3,2.6,.4);bt.add(ARCH,K.dark,0,0,1.73,1.3,2,1);blk(...v,2.4)}
+ // Jatipura
+ {const c=Sp(TT.jati,-15.5),s=Sp(TT.jati,-26);put('jati',c,s,.21);bt.at(...c,face(c,s),.75);bt.box(K.white,0,0,0,13,.5,7);for(const x of[-5.6,-2,2,5.6])for(const z of[-2.8,2.8])bt.box(K.pink,x,.5,z,.5,4,.5);bt.box(K.pale,0,4.5,0,13.6,.45,7.6);for(const x of[-5,5])chhatri(bt,x,4.95,0,1,1.5,K.pink,K.white);dome(bt,0,4.95,0,2,K.saf);
+  bt.add(new THREE.DodecahedronGeometry(1,1),C('#33241d'),0,1.5,-1,1.9,1.5,1.2);for(const q of[-1,1])bt.add(new THREE.SphereGeometry(1,8,6),K.white,q*.46,1.75,.16,.27,.085,.07).add(new THREE.SphereGeometry(1,6,5),K.dark,q*.46,1.75,.215,.085,.08,.03);bt.box(K.verm,0,2.35,.02,.16,.6,.12);bt.add(new THREE.TorusGeometry(1,.16,6,20),K.saf,0,1.35,-.1,1.4,1.05,1.2);bt.add(new THREE.ConeGeometry(1,1,5),K.gold,0,3.1,-.9,.7,.9,.5);blk(...c,4)}
+ // Manasi Ganga, Mukut Mukharvind, Haridev, Chakleshwar
+ {const c=KU.mansi.c;put('mansi',c,[-9,-121],.24);for(const q of KU.mansi.p)ch(q,.8,2.6,K.pink,K.pale);const m=[c[0]+19.5,c[1]+1];bt.at(...m,-Math.PI/2,.8);temple(bt,3.4,7,K.white,K.pale,K.gold);blk(...m,4);
+  const h=[pin('hari')[0]+2,pin('hari')[1]+2],hs=[31,-92];put('hari',h,hs,.2);bt.at(...h,face(h,hs),.62);bt.box(K.pale,0,0,0,10,.8,17);bt.box(K.red,0,.8,0,7.6,6.5,14.5);for(const y of[2.8,4.8,7])bt.box(K.pink,0,y,0,8.1,.28,15);bt.add(new THREE.CylinderGeometry(1,1,1,16,1,false,0,Math.PI),K.red,0,7.3,0,3.8,14.4,2.4,-Math.PI/2,0,Math.PI/2);for(const q of[-1,1]){arches(bt,q*3.82,.8,0,13,5,3.6,q*Math.PI/2,K.pink);bt.box(K.red,q*3.4,7.3,7,1,2,1);dome(bt,q*3.4,9.3,7,.6,K.pink)}arches(bt,0,.8,7.28,6.8,3,4.2,0,K.pink);shikhara(bt,0,7.3,-5.2,3.6,4.6,K.red,K.pink);blk(...h,4.8);
+  const k=[pin('sanatana')[0]-8,pin('sanatana')[1]+8.5],ks=[-12,-104];put('chak',k,ks,.2);bt.at(...k,face(k,ks),.75);temple(bt,3.6,6.8,K.grey.clone().lerp(K.white,.4),K.pale,K.grey);bt.cyl(K.dark,3.6,0,5.4,.6,1).add(new THREE.SphereGeometry(1,10,8),K.dark,3.6,1,5.4,.5,.6,.5);blk(...k,4)}
+ // Uddhav
+ {put('uddhav',KU.uddhav.c,Np(TT.uddhav,-20),.19);const q=Np(TT.uddhav+.07,-12);bt.at(...q,face(q,Np(TT.uddhav+.07,-30)),.75);temple(bt,3,5.4,K.gold.clone().lerp(K.white,.45),K.white,K.pink);blk(...q,3)}
+ // Radha + Shyam
+ {const R0=KU.radha.c,S0=KU.shyam.c;put('radha',R0,[R0[0],R0[1]-12],.23);put('shyam',S0,[S0[0],S0[1]-13],.23);for(const k of['radha','shyam'])KU[k].p.forEach((q,i)=>{if(i%2)ch(q,.6,2.4,k=='radha'?K.pink:K.sand,K.white)});
+  bt.at(...R0);bt.add(lathe([[2.15,-3],[2.05,-1.15],[1.7,-1.15],[1.7,-2.4]],20),K.sand,0,0,0);{const q=new THREE.Mesh(new THREE.CircleGeometry(1.75,20).rotateX(-Math.PI/2),water);q.position.set(R0[0],-1.3,R0[1]);q.renderOrder=3;scene.add(q)}// Kankan Kund, the gopis' first pond
+  for(const[x,z,y,cl]of[[R0[0]-14,R0[1]+3,Math.PI/2,K.red],[R0[0]+1,R0[1]+13,Math.PI,K.white],[S0[0]+1,S0[1]+13,Math.PI,K.pink]]){bt.at(x,z,y,.75);temple(bt,3.7,7,cl,K.pale,K.white);blk(x,z,3.8)}}
+ {const c=KU.narada.c;put('narada',c,[c[0]-2,c[1]-10],.2);bt.at(c[0]+10,c[1],-Math.PI/2,.8);temple(bt,2.8,5,K.white,K.pale,K.saf);blk(c[0]+10,c[1],3.2)}}
+{// the old Shrinathji temple stands on the hill itself, near its southern end
+ const t=TT.nath-.02,p=Sp(t),b=new Bat().at(p[0],p[1],face(p,Sp(t,20)),.62,hillY(...p)-.8);b.box(K.grey,0,-2,0,9,2.6,12);temple(b,3.4,5.6,K.white,K.pale,K.saf);hill.add(b.mesh())}
+scene.add(gh.mesh(),bt.mesh());
+// Kusum Sarovar, mirrored below its own water
+{const kc=Np(TT.kusum,11.5),kl=KU.kusum.c;put('kusum',kc,Np(TT.kusum,42.5),.27);const b=new Bat().at(...kc,face(kc,kl),.62);b.box(K.pink,0,0,0,50,.8,13);b.box(K.sand,0,.8,0,47,4.2,9.6);b.box(K.pale,0,5,0,48.4,.35,11);arches(b,0,.9,4.82,46,15,3.4,0,K.pale);arches(b,0,.9,-4.82,46,15,3.4,Math.PI,K.pale);
+ for(const x of[-23,23]){b.cyl(K.sand,x,0,4.6,2.1,5.2);for(const z of[4.6,-4.4])chhatri(b,x,5.2,z,1.55,2.3,K.sand,K.pale)}for(const x of[-15.8,-7,7,15.8])chhatri(b,x,5.3,4.4,1,1.7,K.sand,K.pale);
+ b.box(K.sand,0,5.3,0,10,4.6,8);b.box(K.pale,0,9.9,0,11.6,.3,9.6);arches(b,0,5.35,4.02,9.4,3,3.7,0,K.pale);arches(b,0,5.35,-4.02,9.4,3,3.7,Math.PI,K.pale);b.cyl(K.sand,0,10.2,0,3.3,.8);dome(b,0,11,0,3.1,K.pale);for(const x of[-1,1])for(const z of[-1,1])chhatri(b,x*4.2,10.2,z*3.3,.8,1.2,K.sand,K.pale,6);
+ for(const x of[-11.4,11.4]){b.box(K.sand,x,5.3,0,5.4,3.2,5.6);b.box(K.pale,x,8.5,0,6.4,.25,6.6);arches(b,x,5.35,2.82,5,3,2.5,0,K.pale);arches(b,x,5.35,-2.82,5,3,2.5,Math.PI,K.pale);dome(b,x,8.75,0,1.9,K.pale)}
+ b.box(K.pale,0,0,7.6,8,.5,3);const m=b.mesh();scene.add(m);const r=new THREE.Mesh(m.geometry,stone);r.scale.y=-1;r.position.y=-2.9;scene.add(r);r.renderOrder=1;for(let i=-2;i<=2;i++)blk(...Np(TT.kusum+i*.036,11.5),4.6);
+ for(const q of[KU.kusum.p[1],KU.kusum.p[2]]){const g=new Bat().at(...q,0,.75);chhatri(g,0,.1,0,1.7,2.8,K.sand,K.pale);scene.add(g.mesh());blk(...q,1.5)}}
+PLACES.filter(p=>!p.reg).forEach(p=>{let b=1e9;RP.forEach((q,i)=>{const d=Math.hypot(q[0]-p.s[0],q[1]-p.s[1]);if(d<b){b=d;p.t=i/900}})});
+// ---------- places where the told scenes happen, kept clear of trees and houses
+const SW=KU.kusum.p.reduce((b,q)=>q[1]-q[0]>b[1]-b[0]?q:b),NAR=[KU.narada.c[0]-9.5,KU.narada.c[1]-3],RAS=[-262,336],SING=Np(TT.kusum+.135,28);
+const EX=[[...NAR,7],[RAS[0],RAS[1],19],[...SING,9],[SW[0],SW[1],7]];
+// ---------- villages
+const towns=[{c:[2,-108],r:72,n:330},{c:[283,-414],r:62,n:230},{c:Sp(TT.jati-.02,-50),r:30,n:85},{c:Sp(TT.aanyor,50),r:29,n:75},{c:[-326,362],r:30,n:46}];
+const road=[[500,-62],[200,-70],[60,-72],[10,-70],[-40,-72],[-200,-96],[-500,-120]];
+const segD=(L,x,z)=>{let b=1e9;for(let i=1;i<L.length;i++){const[a,c]=L[i-1],[d,e]=L[i],t=clamp(((x-a)*(d-a)+(z-c)*(e-c))/((d-a)**2+(e-c)**2));b=Math.min(b,Math.hypot(x-mix(a,d,t),z-mix(c,e,t)))}return b};
+const wet=(x,z,m)=>{for(const k in KU){const u=KU[k];if(Math.hypot(x-u.c[0],z-u.c[1])<u.r+m){if(inP(inset(u.p,-m),x,z))return true}}return false};
+const lz=(x,z)=>{const p=Sp(.42,40);return Math.hypot(x-p[0],z-p[1])<30},free=(x,z,m)=>!lz(x,z)&&!EX.some(e=>Math.hypot(e[0]-x,e[1]-z)<e[2]+m)&&!PLACES.some(p=>segD([p.s,p.c],x,z)<m+2.6)&&pathD(x,z)>m+3&&near(x,z).d>m+1&&!wet(x,z,m+3)&&!solid.some(s=>Math.hypot(s[0]-x,s[1]-z)<s[2]+m)&&segD(road,x,z)>m+3;
+const heavy=[];let HV=heavy;function inst(geo,mat,list,cast=true){const m=new THREE.InstancedMesh(geo,mat,list.length);list.forEach((o,i)=>{O.position.set(o.x,o.y||0,o.z);O.rotation.set(o.rx||0,o.ry||0,0);O.scale.set(o.sx||o.s||1,o.sy||o.s||1,o.sz||o.s||1);O.updateMatrix();m.setMatrixAt(i,O.matrix);if(o.c)m.setColorAt(i,o.c)});m.castShadow=cast;m.receiveShadow=true;m.frustumCulled=false;HV&&HV.push(m);return m}
+const houses=[],hc=['#f2e3cd','#f3c9a0','#e9b7a4','#c9dbe0','#f0d58c','#ffffff','#dba27e','#b8cfd6','#e8c7b8'].map(C);
+for(const w of towns)for(let i=0,k=0;i<w.n*6&&k<w.n;i++){const a=R()*TAU,d=Math.sqrt(R())*w.r,x=w.c[0]+Math.cos(a)*d,z=w.c[1]+Math.sin(a)*d,sx=rr(3.4,6),sz=rr(3.4,6);if(!free(x,z,3.2)||houses.some(h=>Math.hypot(h.x-x,h.z-z)<5.4))continue;k++;houses.push({x,z,sx,sz,sy:R()<.3?rr(4.6,6.4):rr(2.6,3.6),ry:Math.round(R()*4)*Math.PI/2+rr(-.15,.15)+.6,c:hc[R()*hc.length|0]})}
+{const b=new Bat(),w=C('#fff'),d=C('#5b463c'),g=C('#d9d2ca');b.box(w,0,0,0,1,1,1);for(const q of[-1,1]){b.box(g,q*.48,1,0,.06,.12,1);b.box(g,0,1,q*.48,1,.12,.06);for(const x of[-.28,.28])b.box(d,x,.5,q*.5,.16,.22,.02)}b.box(d,0,0,.5,.2,.62,.03);b.box(d,.5,.45,0,.03,.24,.2);b.box(d,-.5,.45,0,.03,.24,.2);b.box(g,.2,1,-.2,.34,.3,.34);scene.add(inst(b.geo(),lam({},.14),houses));houses.forEach(h=>blk(h.x,h.z,Math.max(h.sx,h.sz)*.62))}
+// ---------- trees, scrub, rocks
+const lump=(b,c,x,y,z,r,sy=.8)=>{const g=new THREE.IcosahedronGeometry(1,r>1.32?2:1),p=g.attributes.position;for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),k=.8+.4*noise(v.x*2.4+x*3+9,v.y*2.4+v.z*2+z);p.setXYZ(i,v.x*k,v.y*k,v.z*k)}const nn=g.attributes.normal;for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i).normalize();nn.setXYZ(i,v.x,v.y,v.z)}b.add(g,c,x,y,z,r,r*sy,r)};
+let tufts;const T1=new Bat(),T2=new Bat(),bark=new THREE.Color(1.5,.62,.95);T1.cyl(bark,0,0,0,.26,2.4,.16);lump(T1,C('#fff'),0,3.5,0,1.9);lump(T1,C('#d9d9c8'),1.2,2.9,.5,1.2);lump(T1,C('#eee'),-1,3,-.6,1.3);T2.cyl(bark,0,0,0,.2,3,.12);lump(T2,C('#fff'),0,4.6,0,1.35,1.5);lump(T2,C('#ddd'),.7,3.5,.3,.9);
+const trees=[[],[]],tc=['#5f7a2c','#4f6d2a','#7b8a35','#3f5f2c','#8a9440'].map(C),tree=(x,z,s)=>{if(free(x,z,1.4)&&!houses.some(h=>Math.hypot(h.x-x,h.z-z)<4.4))trees[R()<.68?0:1].push({x,z,s,ry:R()*TAU,c:tc[R()*5|0]})};
+for(let i=0;i<620;i++){const r=RID[R()<.78?0:1],q=r.s[R()*160|0],e=(R()<.5?-1:1)*(q.w+rr(2,26));tree(q.x+q.nx*e,q.z+q.nz*e,rr(.7,1.5))}
+for(let i=0;i<520;i++){const q=RP[R()*900|0],a=R()*TAU,d=rr(6,16);tree(q[0]+Math.cos(a)*d,q[1]+Math.sin(a)*d,rr(.8,1.6))}
+for(let i=0;i<600;i++)tree(rr(-480,480),rr(-500,460),rr(.8,1.8));
+for(const k in KU)for(let i=0;i<16;i++){const u=KU[k],a=R()*TAU;tree(u.c[0]+Math.cos(a)*(u.r+rr(2,14)),u.c[1]+Math.sin(a)*(u.r+rr(2,14)),rr(.9,1.6))}
+const leaf=lam({side:THREE.DoubleSide},.45,0,1.4,`if(diffuseColor.g>diffuseColor.r*1.02){float lf=gn(vWp.xy*6.5+vWp.z*5.)*.55+gn(vWp.zy*8.+vWp.x*6.)*.45;float nn=clamp(1.4-length(vViewPosition)/80.,0.,1.);if(lf>1.-.42*nn)discard;diffuseColor.rgb*=mix(1.,.45+1.15*lf,nn);}`);scene.add(inst(T1.geo(),leaf,trees[0]),inst(T2.geo(),leaf,trees[1]));
+{const rk=[],bs=[],rc=['#a27a5b','#7d6150','#c39c76','#8b5b45','#5f4c42'].map(C);for(let i=0;i<3000;i++){const r=RID[R()<.8?0:1],t=rr(.01,.99),v=rr(-1.02,1.02),p=r.c.getPointAt(t),d=r.c.getTangentAt(t),w=r.W(t),x=p.x-d.z*v*w,z=p.z+d.x*v*w,y=Math.max(0,prof(r,t,v,x,z)),k=r===RID[0]?.78:.45;if(R()<.64)rk.push({x,y:y-.05,z,sx:rr(.4,1.9)*k,sy:rr(.35,1.5)*k,sz:rr(.4,1.7)*k,ry:R()*TAU,rx:rr(-.5,.5),c:rc[R()*5|0]});else bs.push({x,y:y+.15,z,sx:rr(.5,1.3),sy:rr(.4,1),sz:rr(.5,1.3),ry:R()*TAU,c:tc[R()*5|0]})}
+ const w=C('#fff'),g=new Bat().add(new THREE.DodecahedronGeometry(1,0),w),h=new Bat();lump(h,w,0,.2,0,1,.9);hill.add(inst(g.geo(),lam({},.35),rk),inst(h.geo(),leaf,bs,false));
+ const tf=[],b=new Bat();for(let i=0;i<5;i++)b.add(new THREE.ConeGeometry(.07,1,3,1,true),w,Math.cos(i*2.4)*.22,.4,Math.sin(i*2.4)*.22,1,rr(.7,1.1),1,rr(-.3,.3),0,rr(-.3,.3));for(let i=0;i<5200;i++){const q=RP[R()*900|0],a=R()*TAU,d=rr(3.3,13),x=q[0]+Math.cos(a)*d,z=q[1]+Math.sin(a)*d;if(pathD(x,z)>3.1&&near(x,z).d>0&&!wet(x,z,2.7))tf.push({x,z,s:rr(.4,.95),ry:a,c:R()<.16?C('#f2c21c'):tc[R()*5|0]})}tufts=inst(b.geo(),lam({side:THREE.DoubleSide},.2),tf,false);scene.add(tufts)}
+// ---------- ground: painted parcels of winter mustard, wheat and fallow
+const G0=[-500,-520],PX=2048,cg=document.createElement('canvas');cg.width=cg.height=PX;const g2=cg.getContext('2d'),X=v=>(v+500)*PX/1000,Z=v=>(v+520)*PX/1000,U=v=>v*PX/1000;
+(function split(x,y,w,h,d){if(Math.max(w,h)<95||(d>4&&R()<.3&&Math.max(w,h)<190)){const c=['#c9a63c','#bfa04a','#87934c','#7d8c48','#97995a','#b0956a','#b89d72','#8f9250','#a58a60','#83904e'][R()*9|0];g2.fillStyle=c;g2.fillRect(x,y,w+1,h+1);g2.globalAlpha=.1;g2.fillStyle='#40300f';const v=R()<.5;for(let i=0;i<(v?w:h);i+=5)v?g2.fillRect(x+i,y,1.6,h):g2.fillRect(x,y+i,w,1.6);g2.globalAlpha=1;g2.strokeStyle='#7f7d4c';g2.lineWidth=1.8;g2.strokeRect(x,y,w,h);return}
+ const k=rr(.35,.65);if(w>h){split(x,y,w*k,h,d+1);split(x+w*k,y,w*(1-k),h,d+1)}else{split(x,y,w,h*k,d+1);split(x,y+h*k,w,h*(1-k),d+1)}})(0,0,PX,PX,0);
+for(let i=0;i<9000;i++){g2.fillStyle=R()<.5?'rgba(60,50,20,.07)':'rgba(255,240,190,.07)';g2.beginPath();g2.arc(R()*PX,R()*PX,rr(2,14),0,TAU);g2.fill()}
+const tile=document.createElement('canvas');tile.width=tile.height=1024;tile.getContext('2d').drawImage(cg,0,0,1024,1024);
+const line=(pts,w,c,close)=>{g2.beginPath();pts.forEach((p,i)=>i?g2.lineTo(X(p[0]),Z(p[1])):g2.moveTo(X(p[0]),Z(p[1])));if(close)g2.closePath();g2.lineWidth=U(w);g2.strokeStyle=c;g2.lineCap=g2.lineJoin='round';g2.stroke()};
+for(const r of RID)for(const[w,a]of[[92,.25],[78,.3],[62,.4],[46,.6]])line(r.s.map(q=>[q.x,q.z]),w*(r.W(.4)/17+.1),`rgba(137,125,72,${a})`);
+for(const t of towns){const g=g2.createRadialGradient(X(t.c[0]),Z(t.c[1]),0,X(t.c[0]),Z(t.c[1]),U(t.r*1.15));g.addColorStop(0,'rgba(201,165,122,1)');g.addColorStop(.75,'rgba(196,160,116,.9)');g.addColorStop(1,'rgba(190,155,110,0)');g2.fillStyle=g;g2.fillRect(0,0,PX,PX)}
+line(RP,13,'rgba(190,155,105,.55)',1);line(RP,8,'rgba(212,176,128,.8)',1);for(const r of[road]){line(r,7,'#b9966c');line(r,4.4,'#6f6963')}line([Np(TT.kusum+.16,41),[158,-224],[KU.narada.c[0]-6,KU.narada.c[1]-6]],3,'#cda878');line([Np(TT.kusum+.16,41),[KU.narada.c[0]-3,KU.narada.c[1]-9]],2.4,'#cda878');
+for(const k in KU)line(KU[k].p,6,'rgba(214,176,130,.9)',1);
+g2.fillStyle='rgba(45,35,20,.3)';for(const L of trees)for(const t of L){g2.beginPath();g2.ellipse(X(t.x)-2,Z(t.z)+1,U(2.2*t.s),U(1.8*t.s),0,0,TAU);g2.fill()}for(const h of houses){g2.save();g2.translate(X(h.x)-3,Z(h.z)+2);g2.rotate(-h.ry);g2.fillRect(-U(h.sx)/2,-U(h.sz)/2,U(h.sx),U(h.sz));g2.restore()}
+const tex=c=>{const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+{const sh=new THREE.Shape([[-500,-480],[500,-480],[500,520],[-500,520]].map(p=>new THREE.Vector2(...p)));for(const k in KU)sh.holes.push(new THREE.Path(KU[k].p.map(q=>new THREE.Vector2(q[0],-q[1]))));const g=new THREE.ShapeGeometry(sh),p=g.attributes.position,uv=g.attributes.uv;for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+500)/1000,(p.getY(i)+480)/1000);g.rotateX(-Math.PI/2);
+ const mg=(m,a)=>grain(new THREE.MeshLambertMaterial({map:m}),a),m=new THREE.Mesh(g,mg(tex(cg),.3));m.receiveShadow=true;scene.add(m);
+ const ot=tex(tile),P=[],Q=[],I=[];for(let i=-6;i<=8;i++)for(let j=-8;j<=6;j++){if(!i&&!j)continue;const n=P.length/3,x=-500+i*1000,z=-520+j*1000;P.push(x,0,z,x+1000,0,z,x+1000,0,z+1000,x,0,z+1000);Q.push(0,1,1,1,1,0,0,0);I.push(n,n+2,n+1,n,n+3,n+2)}const og=new THREE.BufferGeometry();og.setAttribute('position',new THREE.Float32BufferAttribute(P,3));og.setAttribute('uv',new THREE.Float32BufferAttribute(Q,2));og.setIndex(I);og.computeVertexNormals();scene.add(new THREE.Mesh(og,mg(ot,.3)))}
+// ---------- pilgrims and cows
+const NP=190,wc=['#f07a13','#ffffff','#e23a4e','#f4c22b','#fff1d8','#c9306e','#e8590c'].map(C),pil=[],pb=new Bat(),ph=new Bat(),wh=C('#fff');pb.add(lathe([[.3,0],[.26,.35],[.2,.62],[.24,.86],[.1,.98]],9),wh);pb.box(C('#ddd'),.26,.42,0,.09,.45,.12).box(C('#ddd'),-.26,.42,0,.09,.45,.12);ph.add(new THREE.SphereGeometry(.13,10,8),C('#8a5636'),0,1.1,0).add(new THREE.SphereGeometry(.14,8,6),C('#241812'),0,1.14,-.04);
+for(let i=0;i<NP;i++)pil.push({t:R(),v:rr(.7,1.3),o:rr(-1.9,1.9),k:R()*TAU,x:0,z:0,s:rr(.88,1.1),c:wc[R()*7|0]});const pM=inst(pb.geo(),lam({},.1),pil),hM=inst(ph.geo(),lam({},.05),pil.map(p=>({x:0,z:0})));scene.add(pM,hM);
+const cb=new Bat(),cw=C('#fff'),cg1=C('#b9aa9b');cb.add(new THREE.SphereGeometry(1,12,9),cw,0,.92,0,.34,.38,.82).add(new THREE.SphereGeometry(1,8,6),cw,0,1.28,.38,.16,.2,.22).add(new THREE.SphereGeometry(1,8,6),cw,0,1.25,.98,.16,.19,.32).add(new THREE.SphereGeometry(1,6,5),cg1,0,1.16,1.24,.11,.1,.1);for(const x of[-1,1]){for(const z of[-.5,.5])cb.cyl(cg1,x*.19,0,z,.075,.7);cb.add(new THREE.ConeGeometry(.045,.34,5),C('#5b4636'),x*.14,1.52,.88,1,1,1,0,0,-x*.5)}cb.box(cg1,0,.35,-.83,.05,.7,.05);
+const cows=[];for(const[c,n,r]of[[KU.surabhi.c,12,24],[KU.govind.c,10,26],[Sp(.35,42),8,16],[[90,-262],5,14],[Sp(.3,-46),10,16]])for(let i=0,k=0;i<80&&k<n;i++){const a=R()*TAU,x=c[0]+Math.cos(a)*r*rr(.5,1),z=c[1]+Math.sin(a)*r*rr(.5,1);if(!wet(x,z,3)&&near(x,z).d>2&&!solid.some(s=>Math.hypot(s[0]-x,s[1]-z)<s[2]+1)){k++;cows.push({x,z,ry:R()*TAU,s:rr(.85,1.1),c:C(['#fff','#f1dfc6','#c99a72','#e8e4de'][R()*4|0])})}}
+const cowG=cb.geo(),cowM=lam({},.08);scene.add(inst(cowG,cowM,cows));
+// ---------- lamps, birds
+for(let i=0;i<900;i+=3){const t=i/900,p=route.getPointAt(t),d=route.getTangentAt(t);for(const o of[-3,3])lamps.push(p.x-d.z*o,.3,p.z+d.x*o)}
+const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(lamps,3));const dot=document.createElement('canvas');dot.width=dot.height=64;{const x=dot.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.18,'#ffd98a');g.addColorStop(.45,'rgba(255,140,30,.35)');g.addColorStop(1,'rgba(255,110,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}
+const lampM=new THREE.PointsMaterial({map:new THREE.CanvasTexture(dot),size:1.7,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0,fog:false}),lampP=new THREE.Points(lg,lampM);lampP.frustumCulled=false;lampP.visible=false;scene.add(lampP);
+const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.35,0,0,-.35,1.1,.35,-.1,0,0,-.35,0,0,.35,-1.1,.35,-.1],3));const birds=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({color:'#3a2f2a',side:THREE.DoubleSide}),26);birds.frustumCulled=false;scene.add(birds);
+// ---------- sky
+const skyU={top:{value:C('#000')},hor:{value:C('#000')},sunC:waterU.sunC,sunD:waterU.sunD,night:{value:0}};
+const sky=new THREE.Mesh(new THREE.SphereGeometry(7000,32,20),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec3 d;uniform vec3 top,hor,sunC,sunD;uniform float night;${GR}void main(){vec3 e=normalize(d);float h=max(e.y,0.);vec3 c=mix(hor,top,pow(min(h*1.35,1.),.55));float s=max(dot(e,sunD),0.);c+=sunC*(pow(s,900.)*3.+pow(s,24.)*.22+pow(s,5.)*.09)*(1.-night*.4);
+ vec2 q=e.xz/(h+.35)*2.2;float cl=gn(q*1.4)*.5+gn(q*3.1)*.3+gn(q*7.)*.2;c=mix(c,mix(hor,vec3(1.),.35)*(1.-night*.85),smoothstep(.55,.85,cl)*.45*smoothstep(.02,.25,h));
+ vec2 g=floor(e.xz/(e.y+.6)*260.);c+=vec3(smoothstep(.5,1.,night)*step(.9975,gh(g))*h*1.4);gl_FragColor=vec4(c,1.);
+ #include <tonemapping_fragment>
+ #include <encodings_fragment>
+ }`}));sky.renderOrder=-1;sky.frustumCulled=false;scene.add(sky);
+const TIMES=[{n:'Morning',top:'#2a78c4',hor:'#f8cf9c',sun:'#ffcf94',si:2.5,hs:'#cfe3f5',hg:'#b98a5c',hi:.95,az:1.15,el:.5,ni:0},{n:'Midday',top:'#2f7fc8',hor:'#cfe0e6',sun:'#fff3dc',si:2.9,hs:'#d8ebff',hg:'#b59468',hi:1.05,az:.5,el:1.1,ni:0},{n:'Sunset',top:'#5a5a9a',hor:'#ff9a58',sun:'#ff8a3c',si:2.5,hs:'#d9b6d6',hg:'#a8623f',hi:.8,az:-1.75,el:.2,ni:.3},{n:'Night',top:'#0a1536',hor:'#2b3a68',sun:'#a9c2ff',si:.75,hs:'#54699f',hg:'#2c2a36',hi:.62,az:-.7,el:.8,ni:1}],RASN={top:'#0d1c48',hor:'#3d4a80',sun:'#c4d4ff',si:1.25,hs:'#8fa2d8',hg:'#6a5560',hi:1.15,az:-.7,el:.8,ni:1},STORM={top:'#3a4552',hor:'#7f8a92',sun:'#c9d4dc',si:.8,hs:'#a9b8c4',hg:'#6a5c4c',hi:.95,az:.9,el:.8,ni:0};
+const cur={top:C(TIMES[0].top),hor:C(TIMES[0].hor),sun:C(TIMES[0].sun),hs:C(TIMES[0].hs),hg:C(TIMES[0].hg),si:2.5,hi:.95,az:1.15,el:.5,ni:0};
+function light(T,k){for(const c of['top','hor','sun','hs','hg'])cur[c].lerp(C(T[c]),k);for(const c of['si','hi','az','el','ni'])cur[c]=mix(cur[c],T[c],k);
+ skyU.top.value.copy(cur.top);skyU.hor.value.copy(cur.hor);skyU.night.value=cur.ni;waterU.sunC.value.copy(cur.sun).multiplyScalar(cur.ni>.8?.4:1);waterU.sky.value.copy(cur.top).lerp(cur.hor,.38);waterU.sunD.value.set(Math.sin(cur.az)*Math.cos(cur.el),Math.sin(cur.el),-Math.cos(cur.az)*Math.cos(cur.el));waterU.fogC.value.copy(cur.hor);
+ scene.fog.color.copy(cur.hor);sun.color.copy(cur.sun);sun.intensity=cur.si;hemi.color.copy(cur.hs);hemi.groundColor.copy(cur.hg);hemi.intensity=cur.hi;lampM.opacity=clamp(cur.ni*1.1);lampP.visible=cur.ni>.05}
+// ---------- the lifting: Krishna, villagers, rain
+const LC=Sp(.42),LF=Sp(.42,60),lift=new THREE.Group();lift.visible=false;scene.add(lift);
+{const b=new Bat(),sk=C('#3a6fb5'),ye=C('#ffc21f'),lim=(x,y,z,X2,Y2,Z2,r,c=sk)=>{const a=V(x,y,z),e=V(X2,Y2,Z2),d=e.clone().sub(a),g=new THREE.CapsuleGeometry(r,d.length(),4,10);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()));const m=a.add(e).multiplyScalar(.5);b.add(g,c,m.x,m.y,m.z)};
+ b.at(LC[0],LC[1],face(LC,LF),1.18);lim(-.55,.3,0,-.5,2.6,0,.33);lim(.75,.3,.35,.35,2.6,0,.33);b.add(lathe([[1.15,1],[1.05,2],[.85,3.2],[.72,4.1]],16),ye,0,0,0);b.box(K.verm,0,3.9,0,1.55,.3,1.5);b.add(lathe([[.66,4.1],[.72,4.8],[.95,5.7],[.8,6.2],[.3,6.5]],16),sk,0,0,0,1,1,.7);lim(0,6.3,0,0,6.9,0,.26);
+ b.add(new THREE.SphereGeometry(.82,20,16),sk,0,7.6,0,.92,1.05,.95);b.add(new THREE.SphereGeometry(.86,18,12,0,TAU,0,1.75),C('#17131c'),0,7.72,-.12);b.add(new THREE.TorusGeometry(.8,.12,8,24),K.gold,0,8.05,0,1,1,1,1.45);for(const q of[-1,1])b.add(new THREE.SphereGeometry(1,8,6),wh,q*.28,7.66,.72,.17,.075,.06).add(new THREE.SphereGeometry(1,6,5),K.dark,q*.28,7.66,.78,.06,.07,.04);b.add(new THREE.TorusGeometry(.13,.03,6,12,Math.PI),K.verm,0,7.32,.76,1,1,1,0,0,Math.PI);
+ b.add(new THREE.SphereGeometry(1,12,8),C('#1f8a72'),.25,9.35,0,.36,.85,.08,0,0,-.2).add(new THREE.SphereGeometry(1,10,8),K.gold,.29,9.55,.05,.2,.36,.08,0,0,-.2).add(new THREE.SphereGeometry(1,10,8),C('#203a9a'),.3,9.6,.09,.11,.2,.08,0,0,-.2);
+ lim(.9,5.8,0,1.75,8,.1,.24);lim(1.75,8,.1,1.35,10.9,.1,.2);b.add(new THREE.SphereGeometry(.28,10,8),sk,1.33,11.2,.1);lim(1.45,11.3,.1,1.52,11.95,.1,.075);lim(-.9,5.8,0,-1.6,4.7,.5,.24);lim(-1.6,4.7,.5,-.8,4.6,1.2,.2);lim(-1.9,4.4,1.25,.6,5,1.2,.07,K.gold);
+ b.add(new THREE.TorusGeometry(.85,.1,6,24),K.saf,0,5.4,.35,1,1.5,.8,.25);b.add(new THREE.TorusGeometry(.3,.09,6,16),K.gold,1.72,8.6,.1,1,1,1,1.5);lift.add(b.mesh(lam({side:THREE.DoubleSide},.06)));
+ const vs=[],cs=[];for(let i=0;i<150;i++){const t=rr(.29,.56),o=rr(-13,19),p=Sp(t,o);if(Math.hypot(p[0]-LC[0],p[1]-LC[1])<4)continue;(i%5==0?cs:vs).push({x:p[0],z:p[1],ry:face(p,LC),s:rr(.9,1.15),c:i%5?wc[R()*7|0]:C('#f5ead9')})}lift.add(inst(pb.geo(),pM.material,vs),inst(ph.geo(),hM.material,vs.map(v=>({...v,c:null}))),inst(cowG,cowM,cs));
+ const pl=new THREE.PointLight('#ffc67a',2.2,75,1.3);const q=Sp(.42,12);pl.position.set(q[0],9,q[1]);lift.add(pl)}
+const RN=2600,rp=new Float32Array(RN*6);for(let i=0;i<RN;i++){const x=rr(-80,80),y=rr(0,80),z=rr(-80,80);rp.set([x,y,z,x+.12,y+1.9,z],i*6)}const rgm=new THREE.BufferGeometry();rgm.setAttribute('position',new THREE.BufferAttribute(rp,3));const rain=new THREE.LineSegments(rgm,new THREE.LineBasicMaterial({color:'#dfe9f0',transparent:true,opacity:.42}));rain.visible=false;rain.frustumCulled=false;scene.add(rain);
+// ---------- scenes from the stories. fig() is one small person: robe, torso, arms, head.
+const SKB=C('#3a6fb5'),SKN=C('#8a5636'),HAIR=C('#1c1412'),GRN=C('#2f9a4a');
+function fig(b,x,z,ry,skin,robe,o={}){b.at(x,z,ry,o.s||1,o.y||0);const top=o.top||robe,W=o.wide||1;b.add(lathe([[.36*W,0],[.3*W,.3],[.19,.64]],12),robe,0,0,0);b.add(lathe([[.15,.62],[.18,.8],[.16,.94],[.05,1]],10),top,0,0,0);
+ for(const q of[-1,1]){const u=o.up?(o.up===2||q>0):0;b.add(CYL,skin,q*(u?.26:.2),u?1.07:.78,o.fold?.12:0,.035,.32,.035,o.fold?-.9:0,0,u?-q*.6:q*.28)}
+ b.add(new THREE.SphereGeometry(.13,12,9),skin,0,1.13,0).add(new THREE.SphereGeometry(.137,10,8,0,TAU,0,1.7),o.veil||HAIR,0,1.15,-.025);if(o.bun)b.add(new THREE.SphereGeometry(.06,8,6),HAIR,0,1.31,-.02);
+ if(o.crown){b.add(new THREE.TorusGeometry(.125,.022,6,14),K.gold,0,1.2,0,1,1,1,1.45);if(o.crown===1)b.add(new THREE.SphereGeometry(1,8,6),C('#1f8a72'),.03,1.38,0,.05,.12,.02)}
+ if(o.vina){b.add(CYL,C('#a9713c'),.05,.8,.24,.02,.95,.02,0,0,1.05);for(const q of[-1,1])b.add(new THREE.SphereGeometry(.12,10,8),C('#c98f4e'),.05+q*.4,.8-q*-.22,.24)}}
+const SCN={};const mk=k=>{const g=new THREE.Group();g.visible=false;scene.add(g);return SCN[k]=g},fm=lam({side:THREE.DoubleSide},.05);
+const glow=(g,x,z,s,c='#ffd58a')=>{const p=new THREE.PointLight(c,1.6,s,1.4);p.position.set(x,4.5,z);g.add(p)};
+{// Narada and Vrinda Devi beside Narada Kund
+ const g=mk('narada1'),b=new Bat(),v=[NAR[0]+1.6,NAR[1]+1.4];fig(b,...NAR,face(NAR,v),SKN,K.saf,{bun:1,vina:1,s:1.25});fig(b,...v,face(v,NAR),SKN,GRN,{top:K.gold,veil:C('#4fb866'),wide:1.25,s:1.25});g.add(b.mesh(fm))}
+{// Naradi rising from the south-west corner of Kusum Sarovar, Vrinda on the steps
+ const g=mk('narada2'),b=new Bat(),k=KU.kusum.c,l=Math.hypot(k[0]-SW[0],k[1]-SW[1]),at=o=>[SW[0]+(k[0]-SW[0])/l*o,SW[1]+(k[1]-SW[1])/l*o],n=at(6.6),v=at(-1.2);
+ fig(b,...n,face(n,v),SKN,C('#e84a7a'),{top:K.gold,veil:C('#ffb3c7'),wide:1.2,s:1.35,y:-1.75,up:2});fig(b,...v,face(v,n),SKN,GRN,{top:K.gold,veil:C('#4fb866'),wide:1.25,s:1.35,y:.15});g.add(b.mesh(fm));
+ for(let i=1;i<4;i++){const q=new THREE.Mesh(new THREE.RingGeometry(i*.75,i*.75+.07,28).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.5/i,depthWrite:false}));q.position.set(n[0],-1.4,n[1]);q.renderOrder=4;g.add(q)}g.userData.n=n}
+{// the spring rasa: a ring of gopis, Krishna beside every one, Radha and Krishna in the middle
+ const g=mk('rasa'),ring=new THREE.Group(),b=new Bat(),n=14,cs=['#e84a7a','#f07a13','#f4c22b','#8d3fb5','#2fa08c','#d6361c','#ff8fb0'].map(C);g.add(ring);
+ for(let i=0;i<n*2;i++){const t=i/(n*2)*TAU,x=Math.cos(t)*8.2,z=Math.sin(t)*8.2;i%2?fig(b,x,z,-t-Math.PI/2+.5,SKB,K.gold,{top:SKB,crown:1,up:1,s:1.2}):fig(b,x,z,-t-Math.PI/2-.4,SKN,cs[i/2%7],{top:K.gold,veil:cs[(i/2+3)%7],wide:1.5,up:1,s:1.15})}
+ ring.add(b.mesh(fm));const c=new Bat();c.at(0,0);c.cyl(K.pale,0,0,0,2.4,.3).cyl(C('#f2a7bd'),0,.3,0,2,.12);const f=V(0,0,1);fig(c,-.45,0,.25,SKB,K.gold,{top:SKB,crown:1,s:1.6,y:.42,up:1});fig(c,.5,0,-.25,C('#e0a878'),C('#d8346a'),{top:K.gold,veil:C('#ff9dbb'),wide:1.4,s:1.5,y:.42});
+ for(let i=0;i<90;i++){const t=R()*TAU,q=rr(3.2,13);c.add(BOX,[C('#ffb3c7'),C('#ffd84a'),C('#fff')][i%3],Math.cos(t)*q,.07,Math.sin(t)*q,.13,.03,.13,0,t)}g.add(c.mesh(fm));g.position.set(RAS[0],0,RAS[1]);g.userData.ring=ring;glow(g,0,0,34);
+ const lp=[];for(let i=0;i<40;i++){const t=i/40*TAU;lp.push(Math.cos(t)*11.5,.35,Math.sin(t)*11.5)}const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(lp,3));g.add(new THREE.Points(q,new THREE.PointsMaterial({map:lampM.map,size:1.5,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false})))}
+{// the queens singing on the bank of Kusum Sarovar, and Uddhava stepping out
+ const g=mk('queens'),b=new Bat(),cs=['#8d3fb5','#d6361c','#2fa08c','#e8a51f','#c9306e','#3557b0','#f07a13'].map(C),dir=face(SING,KU.kusum.c);
+ for(let i=0;i<21;i++){const w2=i%2?5.6:4.2,t=dir+Math.PI/2+(i/20-.5)*3.7+Math.PI/2,p=[SING[0]+Math.sin(t)*w2,SING[1]+Math.cos(t)*w2];if(KU&&inP(KU.kusum.p,...p))continue;fig(b,...p,face(p,SING),SKN,i===10?K.white:cs[i%7],{top:K.gold,veil:i===10?K.gold:cs[(i+2)%7],wide:1.25,s:1.15,up:i%3?0:2,fold:i%3})}g.add(b.mesh(fm));
+ const u=new THREE.Group(),c=new Bat();fig(c,0,0,0,C('#4a74a8'),K.gold,{top:K.saf,crown:2,s:1.45});u.add(c.mesh(fm));const l=new Bat();for(let i=0;i<9;i++)lump(l,i%2?C('#5f8a2c'):C('#87a83a'),Math.cos(i*.7)*1.3,.25,Math.sin(i*.7)*1.1,.55);u.add(l.mesh(leaf));u.position.set(SING[0],0,SING[1]);u.rotation.y=face(SING,Np(TT.kusum+.2,28));g.add(u);glow(g,...SING,20);g.userData.u=u.children[0]}
+{// pilgrims wading round Kankan Kund
+ const g=mk('kankan'),b=new Bat();for(let i=0;i<11;i++){const t=i/11*TAU+(i%3)*.12,q=3.1+(i%2)*.7;fig(b,Math.cos(t)*q,Math.sin(t)*q,-t,SKN,wc[i%7],{s:.95,fold:1})}g.add(b.mesh(fm));g.position.set(KU.radha.c[0],-3.05,KU.radha.c[1])}
+// ---------- Barsana and Vrindavan, at their true distance and direction from Govardhan
+HV=null;const RGN={},RT={},YAM=curve([[2700,-5600],[2350,-3700],[1950,-2400],[1780,-1600],[1830,-1130],[1990,-1015],[2110,-1040],[2186,-1058],[2255,-1092],[2326,-1121],[2400,-1127],[2456,-1086],[2488,-960],[2472,-800],[2530,-600],[2500,-250],[2620,300],[2900,1500],[3500,3200]]),YP=YAM.getSpacedPoints(1000).map(p=>[p.x,p.z]);
+const rivD=(x,z)=>{let b={d:1e9};for(let i=1;i<YP.length;i++){const[a,c]=YP[i-1],[d,e]=YP[i],t=clamp(((x-a)*(d-a)+(z-c)*(e-c))/((d-a)**2+(e-c)**2)),X1=mix(a,d,t),Z1=mix(c,e,t),q=Math.hypot(x-X1,z-Z1);if(q<b.d)b={d:q,x:X1,z:Z1}}return b};
+const loopC=a=>{const c=new THREE.CatmullRomCurve3(a.map(p=>V(p[0],0,p[1])),true,'centripetal');c.arcLengthDivisions=600;return c};
+RT.bar=loopC([[-845,-1820.5],[-853,-1808],[-855,-1798],[-859,-1787],[-872,-1779],[-889,-1777],[-898,-1769],[-901,-1755],[-904,-1737],[-900,-1719],[-897,-1704],[-899,-1690],[-898,-1674],[-890,-1667],[-881,-1674],[-879,-1690],[-882,-1707],[-888.7,-1722],[-889.6,-1737],[-889,-1750],[-882,-1764],[-866,-1772],[-850,-1782],[-838,-1794],[-836,-1810]]);
+RT.vri=loopC([[2116,-914],[2142,-926],[2172,-960],[2192,-994],[2203,-1006],[2205,-1027],[2222,-1040],[2240,-1040],[2246,-1010],[2264,-1008],[2279,-1018],[2289,-1030],[2308,-1040],[2314,-1062],[2322,-1084],[2346,-1083],[2354,-1052],[2348,-1014],[2333,-1008],[2305,-990],[2240,-968],[2180,-936],[2146,-908]]);
+const ribbon=(c,w1,y,col,n,po,mat)=>{const P=[],I=[],Q=[],k=C(col);for(let i=0;i<=n;i++){const t=i/n,p=c.getPointAt(t),d=c.getTangentAt(t);for(const o of[-w1,w1]){P.push(p.x-d.z*o,y,p.z+d.x*o);Q.push(k.r,k.g,k.b)}if(i<n){const a=i*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Q,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,mat||lam({side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-po,polygonOffsetUnits:-po*4},.25));m.receiveShadow=true;return m};
+// the river and simple roads between the towns are always there, to find your way by
+scene.add(ribbon(YAM,25,.03,'#d9c39a',800,2),ribbon(YAM,11.5,.06,'#2a5d52',800,4));{const m=ribbon(YAM,11.5,.12,'#fff',800,5,water);m.renderOrder=2;scene.add(m)}
+for(const q of[[[7,-90],[-60,-300],[-330,-700],[-560,-1150],[-760,-1560],[-840,-1700],[-838,-1794]],[[345,-430],[700,-520],[1300,-690],[1800,-800],[2060,-900],[2116,-914]]])scene.add(ribbon(curve(q),2.6,.025,'#8a7f74',160,1.5));
+const clearR=(k,x,z,m)=>{const q=RGN[k];for(let i=0;i<q.rp.length;i+=1)if(Math.hypot(q.rp[i][0]-x,q.rp[i][1]-z)<m+3)return false;return!q.keep.some(e=>Math.hypot(e[0]-x,e[1]-z)<e[2]+m)&&!solid.some(s=>Math.hypot(s[0]-x,s[1]-z)<s[2]+m)&&!(k==='vri'&&rivD(x,z).d<14+m)&&!PLACES.some(p=>p.reg===k&&segD([p.s,p.c],x,z)<m+2)};
+function region(k,c,size,towns2,ntree,keep){const g=new THREE.Group();scene.add(g);const rp=RT[k].getSpacedPoints(260).map(p=>[p.x,p.z]),q=RGN[k]={g,rp,keep};
+ const hs=[];for(const t of towns2)for(let i=0,n=0;i<t.n*7&&n<t.n;i++){const a=R()*TAU,d=Math.sqrt(R())*t.r,x=t.c[0]+Math.cos(a)*d,z=t.c[1]+Math.sin(a)*d;if(!clearR(k,x,z,2.6)||near(x,z).d<2||hs.some(h=>Math.hypot(h.x-x,h.z-z)<5))continue;n++;hs.push({x,z,sx:rr(3.2,5.4),sz:rr(3.2,5.4),sy:R()<.4?rr(4.6,7):rr(2.6,3.8),ry:Math.round(R()*4)*Math.PI/2+rr(-.12,.12)+(t.ry||0),c:hc[R()*hc.length|0]})}
+ const hg=heavy.find(m=>m.count===houses.length);g.add(inst(hg.geometry,hg.material,hs));hs.forEach(h=>blk(h.x,h.z,Math.max(h.sx,h.sz)*.62));
+ const ts=[[],[]];for(let i=0;i<ntree;i++){const x=c[0]+rr(-.5,.5)*size,z=c[1]+rr(-.5,.5)*size,s=rr(.8,1.6);if(clearR(k,x,z,1.3)&&!hs.some(h=>Math.hypot(h.x-x,h.z-z)<4.2))ts[R()<.7?0:1].push({x,z,y:gyAt(x,z)-.1,s,ry:R()*TAU,c:tc[R()*5|0]})}g.add(inst(T1.geo(),leaf,ts[0]),inst(T2.geo(),leaf,ts[1]));
+ // painted ground
+ const cn=document.createElement('canvas');cn.width=cn.height=1024;const u=cn.getContext('2d'),f=1024/size,X1=x=>(x-c[0]+size/2)*f,Z1=z=>(z-c[1]+size/2)*f;
+ for(const t of towns2){const e=u.createRadialGradient(X1(t.c[0]),Z1(t.c[1]),0,X1(t.c[0]),Z1(t.c[1]),t.r*1.25*f);e.addColorStop(0,'rgba(203,168,124,1)');e.addColorStop(.7,'rgba(198,163,120,.95)');e.addColorStop(1,'rgba(190,155,110,0)');u.fillStyle=e;u.fillRect(0,0,1024,1024)}
+ u.lineCap=u.lineJoin='round';for(const[wd,cl]of[[9,'rgba(190,155,105,.7)'],[4.6,'#dcb88c']]){u.beginPath();rp.forEach((p,i)=>i?u.lineTo(X1(p[0]),Z1(p[1])):u.moveTo(X1(p[0]),Z1(p[1])));u.closePath();u.lineWidth=wd*f;u.strokeStyle=cl;u.stroke()}
+ u.fillStyle='rgba(45,35,20,.28)';for(const L of ts)for(const t of L){u.beginPath();u.arc(X1(t.x)-1,Z1(t.z),2*t.s*f,0,TAU);u.fill()}
+ const gm=grain(new THREE.MeshLambertMaterial({map:tex(cn),transparent:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-3}),.3),m=new THREE.Mesh(new THREE.PlaneGeometry(size,size).rotateX(-Math.PI/2),gm);m.position.set(c[0],.02,c[1]);m.receiveShadow=true;m.renderOrder=-.5;g.add(m);
+ const pb2=new Bat();for(let i=0;i<34;i++){const t=R(),p=RT[k].getPointAt(t),d=RT[k].getTangentAt(t),o=rr(-1.6,1.6);fig(pb2,p.x-d.z*o,p.z+d.x*o,Math.atan2(d.x,d.z)+(R()<.3?Math.PI:0),SKN,wc[R()*7|0],{s:rr(1,1.15),y:gyAt(p.x-d.z*o,p.z+d.x*o),wide:R()<.4?1.2:1,fold:R()<.3})}g.add(pb2.mesh(fm));
+ const lp=[];for(let i=0;i<rp.length;i+=2)for(const o of[-2.2,2.2]){const a=rp[i],b=rp[(i+1)%rp.length],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,x=a[0]-(b[1]-a[1])/l*o,z=a[1]+(b[0]-a[0])/l*o;lp.push(x,gyAt(x,z)+.35,z)}q.lp=lp;return q}
+const lampAdd=q=>{const e=new THREE.BufferGeometry();e.setAttribute('position',new THREE.Float32BufferAttribute(q.lp,3));const p=new THREE.Points(e,lampM);p.frustumCulled=false;q.g.add(p)};
+// peacock
+function pcock(b,x,z,ry,y,s=1){b.at(x,z,ry,s,y);const bl=C('#1f4fc4'),gr=C('#148a78');b.add(new THREE.SphereGeometry(1,12,8),bl,0,.62,0,.2,.22,.34);b.add(CYL,bl,0,.95,.24,.07,.5,.07,.25);b.add(new THREE.SphereGeometry(.1,8,6),bl,0,1.24,.3);b.add(new THREE.ConeGeometry(.035,.14,5),K.gold,0,1.23,.43,1,1,1,1.57);for(const q of[-1,0,1])b.add(new THREE.SphereGeometry(.025,5,4),K.gold,q*.05,1.4,.28);for(const q of[-1,1])b.cyl(K.dark,q*.07,0,0,.02,.45);
+ b.add(new THREE.CircleGeometry(1.35,24,0,Math.PI),gr,0,.55,-.12);for(const[R1,n]of[[1.2,11],[.85,8]])for(let i=0;i<n;i++){const t=(i+.5)/n*Math.PI;b.add(new THREE.CircleGeometry(.12,10),K.gold,Math.cos(t)*R1,.55+Math.sin(t)*R1,-.1).add(new THREE.CircleGeometry(.065,8),C('#1b2f94'),Math.cos(t)*R1,.55+Math.sin(t)*R1,-.08)}}
+{// ===== Barsana: the pale hill of Brahma, the dark hill of Vishnu, and the lane between them
+ const pk=(t,c,w2)=>Math.exp(-(((t-c)/w2)**2)),B1=samp({climb:1,c:curve([[-874,-1816],[-889,-1797],[-912,-1767],[-906,-1737],[-898,-1712],[-906,-1684],[-912,-1664]]),W:t=>15*Math.pow(Math.sin(Math.PI*clamp(t*.94+.03)),.4),H:t=>9+9*pk(t,.14,.13)+5*pk(t,.86,.12),n:150}),B2=samp({climb:1,c:curve([[-870,-1762],[-873,-1737],[-864,-1711],[-855,-1690]]),W:t=>11*Math.pow(Math.sin(Math.PI*clamp(t*.94+.03)),.4),H:t=>11,n:80});RID.push(B1,B2);
+ const g0=new THREE.Group(),b=new Bat();mkHill(B1,g0,null,C('#d8c3a2'));mkHill(B2,g0,null,C('#4a3d38'));
+ const KP=[[-845,-1833,12],[-914,-1767,8],[-888,-1797,16],[-889,-1705,8],[-908,-1682,8]];
+ const q=region('bar',[-876,-1748],300,[{c:[-838,-1792],r:44,n:150,ry:.3},{c:[-862,-1668],r:24,n:34}],620,KP);q.g.add(g0);
+ {const rk=[],bs=[],rc=[['#e2cfae','#cdb48f','#b79a78'],['#5a4b45','#403632','#6d5a50']].map(l=>l.map(C));for(const[ri,r]of[B1,B2].entries())for(let i=0;i<(ri?260:480);i++){const t=rr(.02,.98),v=rr(-1,1),p=r.c.getPointAt(t),d=r.c.getTangentAt(t),x=p.x-d.z*v*r.W(t),z=p.z+d.x*v*r.W(t);if(q.rp.some(e=>Math.hypot(e[0]-x,e[1]-z)<2.4)||KP.some(e=>Math.hypot(e[0]-x,e[1]-z)<e[2]*.75))continue;const y=hillY(x,z);R()<.55?rk.push({x,y:y-.05,z,sx:rr(.4,1.3),sy:rr(.3,1),sz:rr(.4,1.3),ry:R()*TAU,rx:rr(-.4,.4),c:rc[ri][R()*3|0]}):bs.push({x,y:y+.1,z,sx:rr(.5,1.2),sy:rr(.4,.9),sz:rr(.5,1.2),ry:R()*TAU,c:tc[R()*5|0]})}const s1=new Bat().add(new THREE.DodecahedronGeometry(1,0),C('#fff')),s2=new Bat();lump(s2,C('#fff'),0,.2,0,1,.9);q.g.add(inst(s1.geo(),lam({},.35),rk),inst(s2.geo(),leaf,bs,false))}
+ // Shriji Temple: a white and rose palace above a long stair
+ {const c=LM.shriji.c,y=gyAt(...c)-.4;b.at(...c,Math.PI/2,.72,y);b.box(K.pink,0,-9,0,34,9.4,20);b.box(K.pale,0,.2,0,35,.5,21);b.box(C('#f6e6da'),0,.6,-2,30,6.4,14);b.box(K.pink,0,7,-2,31,.4,15);arches(b,0,.8,5.03,29,9,4.6,0,K.pink);arches(b,15.05,.8,-2,13,4,4.6,Math.PI/2,K.pink);arches(b,-15.05,.8,-2,13,4,4.6,-Math.PI/2,K.pink);b.box(C('#f6e6da'),0,7.4,-2,18,4.4,10);arches(b,0,7.5,3.03,17,5,3.2,0,K.pink);b.box(K.pink,0,11.8,-2,19,.35,11);
+  shikhara(b,0,12,-3.4,4.6,6.6,C('#fff4ea'),K.pink);for(const s of[-1,1]){chhatri(b,s*7.2,12.1,1,1.6,2.2,C('#fff4ea'),K.pink);chhatri(b,s*13.2,7.4,3,1.9,2.5,C('#fff4ea'),K.pink);chhatri(b,s*13.2,7.4,-7,1.9,2.5,C('#fff4ea'),K.pink);dome(b,s*5.2,12.1,-4,1.7,C('#fff4ea'));chhatri(b,s*16,.7,8.6,1.5,2.4,K.pink,C('#fff4ea'))}
+  for(let i=0;i<34;i++){const t=i/33,x=mix(-879.5,-861.5,t),z=mix(-1797.4,-1799,t),yy=mix(y+.1,.1,t);b.at(x,z,Math.PI/2,1,0);b.box(i%2?K.pale:K.sand,0,-1,0,4,yy+1,.62)}b.at(-860.5,-1799,Math.PI/2,.8);for(const s of[-1,1])b.box(K.pink,s*3,0,0,1,5,1);b.box(K.pink,0,5,0,7.6,.9,1.2);for(const s of[-3,0,3])chhatri(b,s,5.9,0,.7,1.1,C('#fff4ea'),K.pink,6)}
+ // Kushal Bihari, the Jaipur temple, along the ridge
+ {const c=[-914,-1767],y=gyAt(...c)-.3;b.at(...c,1.2,.62,y);b.box(K.sand,0,-6,0,18,6.6,14);b.box(K.sand,0,.6,0,16,6,12);arches(b,0,.7,6.03,15,5,4.4,0,K.pale);b.box(K.pale,0,6.6,0,17,.4,13);shikhara(b,0,7,-1.6,4.2,6.4,K.sand,K.pale);for(const s of[-1,1])for(const e of[-1,1])chhatri(b,s*7,7,e*5,1.4,2,K.sand,K.pale)}
+ // Maan Garh
+ {const c=LM.maan.c,y=gyAt(...c);b.at(...c,face(c,LM.maan.s),.8,y-.3);b.box(K.grey,0,-4,1.5,8,4.4,11);temple(b,3.2,5.6,C('#f3dcc0'),K.red,K.saf)}
+ // Mor Kuti with its dancing peacocks
+ {const c=LM.mor.c,s=LM.mor.s,y=gyAt(...c),an=face(c,s);b.at(...c,an,.8,y-.2);b.box(K.pale,0,-3.5,0,8,3.9,7);b.box(C('#7fb7ad'),0,.4,-.8,5.4,3.6,4);arches(b,0,.4,1.23,5,3,2.7,0,K.pale);b.box(K.pale,0,4,-.8,6,.3,4.6);dome(b,0,4.3,-.8,1.7,C('#2f8f86'));for(const e of[-1,1]){const x=c[0]+Math.sin(an)*4.6+Math.cos(an)*e*1.7,z=c[1]+Math.cos(an)*4.6-Math.sin(an)*e*1.7;pcock(b,x,z,an+e*-.35,gyAt(x,z)+.02,1.15)}}
+ // Sankari Khor: rock walls, gopis in single file, the boys above
+ {const g=C('#d8c3a2'),d2=C('#4a3d38'),D=new THREE.DodecahedronGeometry(1,1);for(let i=0;i<9;i++)for(const s of[-1,1]){const z=-1746+i*2.1+rr(-.3,.3),x=-889.6+s*rr(2.9,3.4);b.at(x,z,R()*TAU);b.add(D,s<0?g:d2,0,1.6,0,1.9,rr(2.6,4.2),1.7)}
+  const pc=['#e84a7a','#2fa08c','#f4c22b','#8d3fb5'].map(C);for(let i=0;i<4;i++){const z=-1734-i*2.2,x=-889.6;fig(b,x,z,0,SKN,pc[i],{top:K.gold,veil:pc[(i+2)%4],wide:1.25,s:1.1,up:1});b.at(x,z,0,1.1);b.add(new THREE.SphereGeometry(.19,10,8),C('#a5532f'),0,1.44,0)}
+  fig(b,-889.4,-1730.4,Math.PI,SKB,K.gold,{top:SKB,crown:1,s:1.15,up:2});for(const e of[-1.1,1.1])fig(b,-889.4+e,-1729.4,Math.PI,SKN,e<0?K.saf:C('#4c9a3a'),{top:SKN,s:1.05,up:1})}
+ // Pili Pokhar, a raised golden tank
+ {const c=LM.pili.c;b.at(...c,.1);for(let i=0;i<3;i++){const o=1.7-i*.55,ht=.35*(i+1);for(const s of[-1,1]){b.box(i%2?K.step:K.sand,0,0,s*(5.4+o/2),17+o*2,ht,o);b.box(i%2?K.step:K.sand,s*(8.4+o/2),0,0,o,ht,11+o)}}for(const x of[-1,1])for(const z of[-1,1])chhatri(b,x*9.4,1,z*6.4,.9,1.7,K.pale,K.gold,6);blk(c[0],c[1],10.5);const m=new THREE.Mesh(new THREE.PlaneGeometry(17,11).rotateX(-Math.PI/2),new THREE.MeshLambertMaterial({color:'#d9a91c'}));m.position.set(c[0],.5,c[1]);m.rotation.y=.1;q.g.add(m)}
+ q.g.add(b.mesh());lampAdd(q)}
+{// ===== Vrindavan, in the bend of the Yamuna
+ const KP=[[...LM.kbm.c,15],[...LM.madan.c,13],[...LM.kaliya.c,9],[...LM.bihari.c,10],[...LM.nidhi.c,14],[...LM.keshi.c,19],[...LM.govdev.c,13]],q=region('vri',[2235,-1010],440,[{c:[2282,-1030],r:76,n:300},{c:[2134,-925],r:48,n:80,ry:.4},{c:[2215,-985],r:40,n:50}],900,KP),b=new Bat(),W1=C('#fbf6ee');
+ // Krishna Balaram Mandir: white marble, three domed towers, a kirtan in the courtyard
+ {const c=LM.kbm.c;b.at(...c,0,.8);b.box(W1,0,0,-2,26,.7,24);b.box(W1,0,.7,-8,20,6.6,8);arches(b,0,.8,-3.97,19,5,5,0,K.pale);b.box(K.pale,0,7.3,-8,21,.4,9);shikhara(b,0,7.7,-9,4.6,8.4,W1,K.pale);for(const s of[-1,1]){shikhara(b,s*7,7.7,-9,3.2,6,W1,K.pale);b.box(W1,s*11.5,.7,0,3,4.4,18);arches(b,s*9.97,.8,0,17,6,3.4,-s*Math.PI/2,K.pale);chhatri(b,s*11.5,5.1,8,1.5,2,W1,K.pale)}b.box(W1,0,.7,9,8,1,1);for(let i=0;i<6;i++)for(let j=0;j<5;j++)if((i+j)%2)b.box(C('#6d6660'),-6+i*2.4,.7,-1.4+j*2.4,2.4,.04,2.4);blk(c[0],c[1]-6,8.5);for(let i=0;i<14;i++){const t=i/14*TAU;fig(b,c[0]+Math.cos(t)*3,c[1]+1.4+Math.sin(t)*3,-t-Math.PI/2,SKN,i%3?W1:K.saf,{s:1.05,up:2,y:.56})}}
+ // Madan Mohan: a tall red tower on its mound above the river
+ {const c=LM.madan.c,s=LM.madan.s;b.at(...c,face(c,s));b.add(lathe([[12,0],[10.6,2],[8.4,4.4],[7.6,5]],18),C('#a98055'),0,0,0);b.cyl(C('#b08a5c'),0,4.9,0,7.7,.15);for(let i=0;i<16;i++)b.box(i%2?K.pale:K.step,0,0,5.6+i*.42,4,5.1-i*.32,.44);const T0=C('#a34d33');b.at(...c,face(c,s),1,5);b.box(K.sand,0,0,0,10,.5,10);const n=22;for(let i=0;i<n;i++){const t=i/n,q1=3.1*(1-.62*Math.pow(t,2.1));b.add(new THREE.CylinderGeometry(1,1,1,8),i%4===3?K.sand:T0,0,.5+t*15+.34,0,q1,.69,q1,0,Math.PI/8)}b.add(AMA,K.sand,0,15.9,0,1.5,.55,1.5);b.add(FIN,K.gold,0,16.3,0,1.1,1.6,1.1);b.box(T0,0,.5,4,4.6,4.2,3.4);b.box(K.sand,0,4.7,4,5.2,.3,4);arches(b,0,.5,5.73,4.2,1,3.5,0,K.sand);b.add(new THREE.CylinderGeometry(1,1,1,8),T0,-5,3,-2,1.5,6,1.5);dome(b,-5,6,-2,1.4,K.sand);blk(...c,11.5)}
+ // Kaliya Ghat: Krishna dancing on the serpent's hoods, beside the kadamba tree
+ {const c=[2193,-1044];b.at(...c,.25);for(let i=0;i<6;i++)b.box(i%2?K.step:K.sand,0,0,-1-i*.8,15,1.7-i*.27,.82);b.box(K.pale,0,0,1.4,15,1.8,4);chhatri(b,-6,1.8,1.4,1.1,2,K.pink,K.white);chhatri(b,6,1.8,1.4,1.1,2,K.pink,K.white);blk(...c,5);const x=2189,z=-1053.5,sk=C('#27303f'),bl=C('#c9b04a');b.at(x,z,2.6);for(let i=0;i<3;i++)b.add(new THREE.TorusGeometry(1.9-i*.45,.36,8,26),sk,0,.3+i*.5,0,1,1,1,Math.PI/2);for(let i=-3;i<=3;i++){const t=i*.32;b.add(CYL,sk,Math.sin(t)*.9,2.1,.35+Math.cos(t)*.25,.2,1.7,.2,.25,0,-t*.8);b.add(new THREE.SphereGeometry(1,10,8),sk,Math.sin(t)*1.75,2.95-Math.abs(i)*.12,.75,.38,.46,.16);b.add(new THREE.SphereGeometry(1,8,6),bl,Math.sin(t)*1.75,2.98-Math.abs(i)*.12,.88,.2,.27,.06);for(const e of[-1,1])b.add(new THREE.SphereGeometry(.05,6,4),K.verm,Math.sin(t)*1.75+e*.12,3.2-Math.abs(i)*.12,.9)}fig(b,x,z,2.6,SKB,K.gold,{top:SKB,crown:1,up:2,s:1.7,y:3.2});
+  b.at(2199.5,-1046,0,1.5);b.cyl(C('#6b4a35'),0,0,0,.35,3.4,.22);const l=new Bat();l.at(2199.5,-1046,0,1.5);for(const[p0,p1,p2,r0]of[[0,4.4,0,2.1],[1.6,3.8,.6,1.4],[-1.5,3.9,-.6,1.5]])lump(l,C('#56792e'),p0,p1,p2,r0);for(let i=0;i<24;i++)l.add(new THREE.SphereGeometry(.13,6,5),K.gold,rr(-2,2),rr(3.2,5.6),rr(-1.8,1.8));q.g.add(l.mesh(leaf))}
+ // Banke Bihari
+ {const c=LM.bihari.c,Y=C('#f0cf86');b.at(...c,0,.85);b.box(K.pale,0,0,0,18,.7,15);b.box(Y,0,.7,-1,16,8,11);for(const y of[.8,4.8])arches(b,0,y,4.53,15,5,3.2,0,K.pink);b.box(K.pink,0,4.3,-1,16.6,.3,11.6);b.box(K.pink,0,8.7,-1,17,.4,12);for(const s of[-1,0,1])chhatri(b,s*6.4,9.1,3,1.3,1.8,Y,K.pink);dome(b,0,9.1,-3,2.2,K.pink);b.box(C('#b01f3c'),0,.8,4.62,2.2,3,.06);blk(...c,8.5)}
+ // Nidhivan: a walled grove of low, twisted trees in pairs
+ {const c=LM.nidhi.c,l=new Bat(),tk=C('#5d4433');b.at(...c);for(const s of[-1,1]){b.box(K.pink,0,0,s*11,24,2.2,.5);b.box(K.pink,s*12,0,0,.5,2.2,22)}b.box(K.white,0,0,11,4.4,4.2,1.4);b.add(ARCH,K.dark,0,0,11.75,2.2,3.2,1);dome(b,0,4.2,11,.9,K.pink);b.box(K.white,0,0,-3,4,2.8,3.6);b.add(ARCH,K.saf,0,.1,-1.17,1.6,2.2,1);dome(b,0,2.8,-3,1.4,K.saf);for(let i=0;i<46;i++){const x=rr(-10.4,10.4),z=rr(-9.4,8.6);if(Math.abs(x)<3.4&&z>-6)continue;for(const e of[-.35,.35]){b.at(c[0]+x+e,c[1]+z,R()*6);b.add(CYL,tk,0,.6,0,.1,1.25,.1,e*.9,0,e);b.add(CYL,tk,e*.6,1.35,0,.08,.8,.08,-e,0,-e*2.6)}l.at(c[0]+x,c[1]+z,0);lump(l,tc[i%5],0,2,0,1.15,.62)}q.g.add(l.mesh(leaf));blk(...c,13)}
+ // Keshi Ghat: the sandstone palace front, facing north over the river
+ {const c=[LM.keshi.c[0],-1101],P=K.sand,P2=K.pink;b.at(...c,Math.PI,.8);for(let i=0;i<9;i++)b.box(i%2?K.step:K.pale,0,0,5+i*.75,46,3.2-i*.35,.77);b.box(P2,0,0,0,46,3.3,10.4);b.box(P,0,3.3,-1,44,6.4,8);arches(b,0,3.4,3.03,42,13,4.6,0,K.pale);b.box(K.pale,0,9.7,-1,45,.4,9);for(const x of[-17,0,17]){b.box(P,x,10.1,-1,8,4.6,7);arches(b,x,10.2,2.53,7.4,3,3.4,0,K.pale);b.box(K.pale,x,14.7,-1,8.8,.3,7.8);chhatri(b,x-2.6,15,1.4,1.1,1.6,P,K.pale);chhatri(b,x+2.6,15,1.4,1.1,1.6,P,K.pale);dome(b,x,15,-1.6,1.8,K.pale)}for(const x of[-22,-8.5,8.5,22]){b.cyl(P,x,3.3,2.4,1.7,6.6);chhatri(b,x,9.9,2.4,1.5,2.1,P,K.pale)}arches(b,0,3.4,-5.03,42,13,4.6,Math.PI,K.pale);for(const s of[-14,-7,0,7,14])blk(c[0]+s,-1101,6);
+  for(const[x,z,a]of[[2300,-1121,.3],[2344,-1118,-.4],[2362,-1125,.2]]){b.at(x,z,a+Math.PI/2);b.add(new THREE.SphereGeometry(1,14,8,0,TAU,Math.PI/2,Math.PI/2),[C('#2f7fb0'),K.verm,C('#4c9a3a')][(x|0)%3],0,.62,0,.95,.62,3);b.box(C('#8a5a36'),0,.5,0,1.7,.1,.5);fig(b,x+.4,z,a,SKN,W1,{s:1.05,y:.35,up:1})}
+  for(let i=0;i<70;i++)q.lp.push(rr(2296,2358),.3,rr(-1129,-1113));for(let i=0;i<60;i++)q.lp.push(rr(2308,2345),rr(.6,2.6),rr(-1108,-1106))}
+ // Govind Dev: massive, cross-shaped, red
+ {const c=LM.govdev.c,E=C('#b0563a'),E2=C('#c97a55');b.at(...c,0,.85);b.box(E2,0,0,0,24,1.2,24);for(const[wx,wz]of[[20,9],[9,20]]){b.box(E,0,1.2,0,wx,6,wz);b.box(E2,0,7.2,0,wx+.8,.45,wz+.8);b.box(E,0,7.6,0,wx-3,4,wz-1.4);b.box(E2,0,11.6,0,wx-2.2,.4,wz-.6)}b.box(E,0,12,0,8,2.6,8);b.box(E2,0,14.6,0,8.8,.4,8.8);for(let k=0;k<4;k++){const t=k*Math.PI/2;arches(b,Math.sin(t)*10.03,1.3,Math.cos(t)*10.03,8,3,4.8,t,E2);arches(b,Math.sin(t)*8.53,7.7,Math.cos(t)*8.53,5.4,3,3,t,E2);arches(b,Math.sin(t)*4.03,12.1,Math.cos(t)*4.03,7,3,2,t,E2)}for(const s of[-1,1])for(const e of[-1,1])chhatri(b,s*5.6,7.7,e*5.6,1,1.8,E,E2);for(let i=0;i<4;i++)b.box(E2,0,0,12+i*.6,8,1.2-i*.3,.62);blk(...c,10.5)}
+ q.g.add(b.mesh());lampAdd(q)}
+// ---------- the little guide, a simple figure made in honour of Deena Bandhu Prabhu, not a likeness
+const GUIDE=(()=>{const g=new THREE.Group(),b=new Bat().at(0,0),W1=C('#fffaf0'),sk=C('#d9a27c'),sf=C('#f39a1e');b.add(lathe([[.27,.2],[.3,.34],[.23,.62],[.2,.72]],14),W1,0,0,0);b.add(lathe([[.2,.6],[.24,.76],[.23,.92],[.13,1.03],[.07,1.06]],14),W1,0,0,0);
+ b.add(new THREE.TorusGeometry(.21,.045,8,22),sf,0,.86,.01,1.02,1.45,.9,.35,0,.5);b.box(sf,-.14,.42,.2,.1,.42,.03);b.box(K.verm,-.14,.42,.205,.1,.04,.035);b.add(new THREE.TorusGeometry(.105,.014,6,18),C('#8a5a36'),0,1.03,.01,1,1,1,1.4);
+ b.add(new THREE.SphereGeometry(.235,20,16),sk,0,1.26,0,1,1.04,.98);for(const q of[-1,1]){b.add(new THREE.SphereGeometry(.05,8,6),sk,q*.23,1.25,0,.6,1,.8);b.add(new THREE.SphereGeometry(.034,10,8),C('#2a1a14'),q*.085,1.285,.212,.9,1.15,.5);b.add(new THREE.SphereGeometry(.011,6,5),W1,q*.085+.012,1.3,.228);b.add(new THREE.CapsuleGeometry(.009,.05,3,6),C('#8b8078'),q*.085,1.35,.208,1,1,1,0,0,Math.PI/2-q*.08)}
+ b.add(new THREE.SphereGeometry(.03,8,6),C('#cf9068'),0,1.235,.235);b.add(new THREE.TorusGeometry(.07,.01,6,16,Math.PI),C('#b0563f'),0,1.195,.212,1,1,1,-.15,0,Math.PI);b.box(C('#f3e3b0'),-.014,1.31,.222,.009,.1,.012).box(C('#f3e3b0'),.014,1.31,.222,.009,.1,.012);b.add(new THREE.SphereGeometry(.03,6,5),C('#8b8078'),0,1.49,-.07,.8,1.6,.8);
+ b.add(CYL,sk,-.26,.78,.09,.042,.34,.042,-.5,0,-.35);b.add(CYL,C('#8a5a36'),-.33,.62,.27,.018,1.24,.018);const gm=lam({side:THREE.DoubleSide,emissive:'#3a3028'},.03);g.add(b.mesh(gm));const arm=new THREE.Group(),ab=new Bat().at(0,0);ab.add(CYL,W1,0,-.09,0,.055,.2,.055).add(CYL,sk,0,-.25,0,.04,.2,.04).add(new THREE.SphereGeometry(.055,8,6),sk,0,-.37,0);arm.add(ab.mesh(gm));arm.position.set(.21,.96,0);g.add(arm);g.userData.arm=arm;
+ for(const[k,x]of[['l',-.1],['r',.1]]){const l=new THREE.Group(),lb=new Bat().at(0,0);lb.add(CYL,sk,0,-.15,0,.045,.28,.045).add(new THREE.SphereGeometry(.07,8,6),sk,0,-.27,.04,.8,.45,1.4);l.add(lb.mesh(fm));l.position.set(x,.3,0);g.add(l);g.userData[k]=l}g.visible=false;scene.add(g);return g})();
+
+// peacock overlay
+const pea=(()=>{const cn=document.createElement('canvas');cn.width=cn.height=1024;const g=cn.getContext('2d');g.scale(1.024,1.024);g.translate(500,520);
+ const A=[[264,-388,14],[228,-345,18],[165,-288,28],[95,-215,42],[30,-125,54],[-40,-25,58],[-111,59,60],[-187,161,62],[-245,224,52],[-326,320,18]],c=curve(A),L=[],Q=[],W=[];for(let i=0;i<=90;i++){const t=i/90,p=c.getPoint(t),d=c.getTangent(t),k=t*(A.length-1),j=Math.min(A.length-2,k|0),w=mix(A[j][2],A[j+1][2],sm(k-j));W.push([p,d,w]);L.push([p.x-d.z*w,p.z+d.x*w]);Q.unshift([p.x+d.z*w,p.z-d.x*w])}
+ const poly=(q,f,s)=>{g.beginPath();q.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=4;g.stroke()}};
+ poly([...L,...Q],'rgba(11,120,124,.8)','#7be0c8');const el=(x,y,a,b,r,f)=>{g.beginPath();g.ellipse(x,y,a,b,r,0,TAU);g.fillStyle=f;g.fill()};
+ for(let i=40;i<90;i+=6){const[p,d,w]=W[i],n=Math.max(1,Math.round(w/17)),an=Math.atan2(d.z,d.x);for(let k=-n;k<=n;k++){if(Math.abs(k)==n&&n>1)continue;const o=k*w/n*.95+(i%12?w/n*.4:0);if(Math.abs(o)>w*.82)continue;const x=p.x-d.z*o,z=p.z+d.x*o;el(x,z,15,9.5,an,'#e2ad2c');el(x+d.x*2,z+d.z*2,10.5,7,an,'#1fa39a');el(x+d.x*3.5,z+d.z*3.5,6,4.4,an,'#1c2c86')}}
+ const bd=[...L.slice(0,34),...Q.slice(-34)];poly(bd,'rgba(22,66,176,.88)','#7be0c8');el(284,-410,46,34,-.35,'#1a48b8');g.strokeStyle='#7be0c8';g.lineWidth=4;g.stroke();
+ g.beginPath();g.moveTo(326,-424);g.lineTo(370,-430);g.lineTo(328,-402);g.fillStyle='#e2ad2c';g.fill();for(let i=-2;i<=2;i++){const a=-1.75+i*.26,x=276+Math.cos(a)*92,z=-418+Math.sin(a)*78;g.beginPath();g.moveTo(276,-434);g.lineTo(x,z);g.strokeStyle='#e2ad2c';g.lineWidth=3;g.stroke();el(x,z,8,8,0,'#1fa39a')}for(const k of['radha','shyam']){el(...KU[k].c,11.5,9,-.3,'#e2ad2c');el(...KU[k].c,8.5,6.2,-.3,'#0c1c40')}
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(1000,1000).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:tex(cn),transparent:true,opacity:0,depthTest:false,fog:false,toneMapped:false}));m.position.set(0,.4,-20);m.renderOrder=5;m.visible=false;scene.add(m);return m})();
+// ---------- camera: one continuous move. a=0 stands on the ground, a=1 is high above.
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const st={x:-35,z:-12,yaw:.68,a:innerWidth<innerHeight?.94:1.02,look:0,pf:1},vel={x:0,y:0},keys={};let fly=null,walk=null,open=null,tale=null,ti=0,shift=[0,0],liftK=0,sinkK=1,drain=0,wet1=0,step1=0,idle=true,vis=new Set();
+try{vis=new Set(JSON.parse(localStorage.getItem('gov-visited')||'[]'))}catch(e){}
+const AM=1.62,cX=x=>clamp(x,-1500,2950),cZ=z=>clamp(z,-2400,760),regOf=()=>st.x<-450&&st.z<-1100?'bar':st.x>1300?'vri':'gov';let gyS=0;
+const dist=a=>1150*Math.pow(a,2.4),pit=a=>1.3*Math.pow(Math.min(a,1),.62)*st.pf,ground=()=>st.a<.045,EYE=1.2;
+function setCam(){const a=clamp(st.a,0,AM+.1),d=dist(a),p=pit(a),fx=Math.sin(st.yaw),fz=-Math.cos(st.yaw),k=clamp(1-a*9);let x=st.x-fx*d*Math.cos(p),z=st.z-fz*d*Math.cos(p),y=gyS+EYE+d*Math.sin(p)+(1-k)*1.2;if(tale!=='lift')y=Math.max(y,hillY(x,z)*(near(x,z).r.climb?1:sinkK)+(near(x,z).r.climb?1.15:1.4));cam.position.set(x,y,z);const q=-p+st.look*k;cam.rotation.set(q,-st.yaw,0,'YXZ');cam.updateMatrixWorld()}
+function size(){const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?66:54;cam.updateProjectionMatrix()}addEventListener('resize',size);size();
+function block(x,z){for(let n=0;n<2;n++){if(tale!=='lift'){const k=near(x,z);if(k.d<.8&&!k.r.climb){const dx=x-k.q.x,dz=z-k.q.z,l=Math.hypot(dx,dz)||1;x+=dx/l*(.8-k.d);z+=dz/l*(.8-k.d);note('Giriraj is worshipped as Krishna himself, so pilgrims walk around him, never on him.')}}
+ for(const s of solid){const dx=x-s[0],dz=z-s[1],l=Math.hypot(dx,dz)||1;if(l<s[2]){x+=dx/l*(s[2]-l);z+=dz/l*(s[2]-l)}}
+ if(x>1500){const q=rivD(x,z);if(q.d<12.5){const l=q.d||1;x=q.x+(x-q.x)/l*12.5;z=q.z+(z-q.z)/l*12.5}}
+ for(const k in KU){const u=KU[k];if(Math.hypot(x-u.c[0],z-u.c[1])<u.r+1&&inP(u.p,x,z)){const dx=x-u.c[0],dz=z-u.c[1],l=Math.hypot(dx,dz)||1;for(let i=0;i<60&&inP(u.p,x,z);i++){x+=dx/l*.4;z+=dz/l*.4}}}}return[cX(x),cZ(z)]}
+const turn=(a,b)=>{let d=(b-a)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
+function to(o,sec){const d=Math.hypot((o.x??st.x)-st.x,(o.z??st.z)-st.z),f={...st},e={x:o.x??st.x,z:o.z??st.z,a:o.a??st.a,look:o.look||0,pf:o.pf||1,yaw:st.yaw+turn(st.yaw,o.yaw??st.yaw)};walk=null;ui();const top=Math.max(f.a,e.a),need=d<900?clamp(d/700,0,.62):clamp(.62+(d-900)/2200,0,1.2);fly={f,e,t:0,s:calm?.01:sec||clamp(1.6+d/260,1.8,6),b:Math.max(0,need-top)}}
+const aim=p=>Math.atan2(p.c[0]-p.s[0],-(p.c[1]-p.s[1]));
+const stand=p=>to({x:p.s[0],z:p.s[1],yaw:aim(p),a:0,look:p.id==='khor'?-.12:p.id==='madan'||p.id==='shriji'?.2:.1}),above=p=>to({x:p.c[0],z:p.c[1],yaw:aim(p)+.35,a:p.r+(innerWidth<innerHeight?.055:0)});
+// ---------- UI
+let nt=0;function note(t,ms=3200){const n=$('note');if(n.textContent!==t)n.textContent=t;n.classList.add('on');nt=performance.now()+ms}
+function ui(){$('walk').textContent=walk?'Pause':'Walk';$('walk').setAttribute('aria-pressed',!!walk)}
+function sheet(t,hi,html,acts=[]){$('ttl').textContent=t;$('hi').textContent=hi||'';$('body').innerHTML=html;$('body').scrollTop=0;$('acts').innerHTML='';for(const[l,f,g]of acts){const b=document.createElement('button');b.textContent=l;if(g)b.className='go';b.onclick=f;$('acts').append(b)}$('sheet').classList.add('on');$('note').classList.remove('on')}
+function shut(){$('sheet').classList.remove('on');open=null;endTale()}
+function endTale(){drain=0;if(tale==='curse')sinkK=1;tale=null;pins.forEach(p=>p.el.firstChild.textContent=p.name)}
+const km=(a,b)=>((b.t-a.t+1)%1*RL/100).toFixed(1);
+function show(p,how='above'){endTale();idle=false;open=p.id;vis.add(p.id);try{localStorage.setItem('gov-visited',JSON.stringify([...vis]))}catch(e){}
+ const mine=PLACES.filter(q=>(q.reg||'gov')===(p.reg||'gov')),n=mine[(mine.indexOf(p)+1)%mine.length];how==='above'?above(p):how&&stand(p);bell();
+ sheet(p.name,p.hi,`<h3>The story</h3><p>${p.story}</p>${dbox(p.id)}<h3>History and what you'll find</h3><p>${p.see}</p><p>${p.reg?`Next in ${REG[p.reg].name}: ${n.name}.`:`Next on the path: ${n.name}, about ${km(p,n)} km away.`}</p>`,[['Stand here',()=>stand(p),1],['From above',()=>above(p)],['Next',()=>show(n)]]);$('body').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;if(k==='kankan'){drain=drain?0:1;b.firstChild.firstChild.textContent=drain?'Let the water return':p.id&&DEENA.radha.label;if(drain)to({x:KU.radha.c[0],z:KU.radha.c[1],yaw:-.4,a:innerWidth<innerHeight?.2:.17})}else k==='dance'?tell(TALES.find(t=>t.id==='narada'),2):tell(TALES.find(t=>t.id===k))}}
+const goReg=k=>{shut();idle=false;const g=REG[k],p=innerWidth<innerHeight;to({x:g.c[0],z:g.c[1],yaw:g.yaw,a:k==='gov'?(p?.94:1.02):g.a+(p?.05:0)});note(g.name)};
+const goBraj=()=>{shut();idle=false;const p=innerWidth<innerHeight;to(p?{x:490,z:-775,yaw:1.75,a:1.6}:{x:690,z:-800,yaw:0,a:1.4});note('All of Braj. Tap a name to fly there.')};
+$('list').onclick=()=>{endTale();open=null;sheet('Places','Fly anywhere in Braj',`<button class="row" data-r="braj"><span>See all of Braj<small>Govardhan, Barsana and Vrindavan from high above</small></span></button>`+Object.keys(REG).map(k=>`<h3 class="rh">${REG[k].name} <span>${REG[k].hi}</span></h3><button class="row" data-r="${k}"><span>All of ${REG[k].name}<small>From the air</small></span></button>`+PLACES.map((p,i)=>(p.reg||'gov')!==k?'':`<button class="row" data-i="${i}"><span>${p.name}<small>${p.hi.split(' · ').pop()}</small></span>${vis.has(p.id)?'<em>visited</em>':''}</button>`).join('')).join(''));$('body').onclick=e=>{const b=e.target.closest('[data-i]'),q=e.target.closest('[data-r]');if(b)show(PLACES[b.dataset.i]);else if(q)q.dataset.r==='braj'?goBraj():goReg(q.dataset.r)}};
+$('tales').onclick=()=>{endTale();open=null;sheet('Legends','Stories of the whole hill',TALES.map((p,i)=>`<button class="row" data-t="${i}"><span>${p.name}<small>${p.sub}</small></span></button>`).join('')+'<button class="row" id="ab"><span>About this model<small>What is accurate, what is imagined, and sources</small></span></button>');$('body').onclick=e=>{const b=e.target.closest('[data-t]');if(b)tell(TALES[b.dataset.t]);else if(e.target.closest('#ab'))sheet('About this model','',ABOUT)}};
+const nw=(c,t)=>Math.atan2(c[0]-t[0],-(c[1]-t[1]));
+const VIEW={narada:[()=>{const c=KU.narada.c;to({x:NAR[0]+1,z:NAR[1]+.5,yaw:nw(c,[c[0]-14,c[1]-9]),a:.135})},()=>{const n=SCN.narada2.userData.n;to({x:n[0],z:n[1],yaw:nw(SW,KU.kusum.c),a:.15})},()=>to({x:RAS[0],z:RAS[1],yaw:nw([-320,306],RAS),a:.225},5)],
+queens:[()=>to({x:KU.kusum.c[0],z:KU.kusum.c[1],yaw:nw(LM.kusum.c,KU.kusum.c)-.5,a:.27}),()=>to({x:SING[0],z:SING[1],yaw:nw(KU.kusum.c,SING)-.35,a:.16})]};
+const EYEV={narada:()=>{const p=[RAS[0]+12.5,RAS[1]+3];to({x:p[0],z:p[1],yaw:nw(RAS,p),a:0,look:-.02})},queens:()=>{const p=Np(TT.kusum+.185,29);to({x:p[0],z:p[1],yaw:nw(SING,p),a:0,look:-.02})}};
+const on2=k=>({narada1:tale==='narada'&&step1===0,narada2:tale==='narada'&&step1===1,rasa:tale==='narada'&&step1===2,queens:tale==='queens'&&step1===1,kankan:drain>0})[k];
+function steps(t,i){endTale();open=null;idle=false;walk=null;tale=t.id;step1=i;const last=i===t.steps.length-1;VIEW[t.id][i]();bell();const ac=[];if(!last)ac.push(['Next',()=>steps(t,i+1),1]);else ac.push(['Stand here',EYEV[t.id],1]);if(i)ac.push(['Back',()=>steps(t,i-1)]);sheet(t.name,'Part '+(i+1)+' of '+t.steps.length+' · as told by Deena Bandhu Prabhu',t.steps[i]+'<p class="src">Retold from '+lk(L1)+'</p>',ac)}
+function tell(t,i=0){if(t.steps)return steps(t,i);endTale();if(t.id==='deena'){open=null;return sheet(t.name,t.sub,t.text)}open=null;idle=false;tale=t.id;const c=S.getPointAt(.42);if(t.id==='lift')to({x:Sp(.42,2)[0],z:Sp(.42,2)[1],yaw:Math.atan2(LC[0]-LF[0],-(LC[1]-LF[1])),a:.3,pf:.3},3.5);if(t.id==='pea'){to({x:-20,z:-25,yaw:.68,a:1.08},3);const L={radha:'Eye',shyam:'Eye',kusum:'Face',mansi:'Neck',lautha:'Tip of the tail'};pins.forEach(p=>L[p.id]&&(p.el.firstChild.textContent=L[p.id]))}
+ if(t.id==='curse'){sinkK=9;to({x:c.x,z:c.z,yaw:-.9,a:.5},3)}if(t.id==='why')to({x:Sp(.4,29)[0],z:Sp(.4,29)[1],yaw:Math.atan2(Sp(.44,0)[0]-Sp(.4,29)[0],-(Sp(.44,0)[1]-Sp(.4,29)[1])),a:0,look:.16});
+ sheet(t.name,t.sub,t.text,t.id==='lift'?[['Stand beneath',()=>{const p=Sp(.42,17);to({x:p[0],z:p[1],yaw:Math.atan2(LC[0]-p[0],-(LC[1]-p[1])),a:0,look:.3})},1],['Step back',()=>tell(t)]]:t.id==='curse'?[['Watch again',()=>tell(t),1]]:[])}
+$('shut').onclick=shut;
+$('time').onclick=()=>{ti=(ti+1)%4;$('time').textContent=TIMES[ti].n};
+$('walk').onclick=()=>{idle=false;if(walk){walk=null;return ui()}shut();let b=1e9,t=0;const far=st.a>.3;const rg=regOf(),rc=rg==='gov'?route:RT[rg];if(rg==='gov'){if(!far)RP.forEach((q,i)=>{const d=Math.hypot(q[0]-st.x,q[1]-st.z);if(d<b){b=d;t=i/900}})}else if(!far)for(let i=0;i<300;i++){const q=rc.getPointAt(i/300),d=Math.hypot(q.x-st.x,q.z-st.z);if(d<b){b=d;t=i/300}}const p=rc.getPointAt(t),d=rc.getTangentAt(t);to({x:p.x,z:p.z,yaw:Math.atan2(d.x,-d.z),a:0});fly.then=()=>{walk={t,last:null,c:rc,L:rc.getLength(),rg};ui();note('Drag to look around. Tap a name to hear its story.')}};
+// pins
+const pins=PLACES.map(p=>{const el=document.createElement('button');el.className='pin';el.innerHTML='<b></b><i></i><u></u>';el.firstChild.textContent=p.name;el.setAttribute('aria-label',p.name);el.onclick=()=>show(p,ground()?'stand':'above');$('pins').append(el);return{...p,p,el,w:0}});
+const rp2=Object.keys(REG).map(k=>{const el=document.createElement('button');el.className='pin rg';el.innerHTML='<b></b><i></i><u></u>';el.firstChild.textContent=REG[k].name;el.onclick=()=>goReg(k);$('pins').append(el);return{k,el}});
+const mePin=document.createElement('button');mePin.className='pin me';mePin.innerHTML='<b>Deena Bandhu Prabhu</b><i></i><u></u>';mePin.onclick=()=>tell(TALES.find(t=>t.id==='deena'));$('pins').append(mePin);
+// the little guide: leads you on the path, keeps you company, waits at each landmark
+let gs={x:0,z:0,ry:0,on:0};function guideStep(dt){const G=GUIDE,low=st.a<.36,show=low&&!fly&&(!tale||tale==='why')&&!drain;let x,z,ry=null,s=1.12;
+ if(show){const gx=innerWidth<innerHeight?.95:1.9,f=[Math.sin(st.yaw),-Math.cos(st.yaw)],rt=[Math.cos(st.yaw),Math.sin(st.yaw)];
+  if(walk){const c=walk.c||route,L=walk.L||RL,t=(walk.t+6.5/L)%1,p=c.getPointAt(t),d=c.getTangentAt(t);x=p.x+d.z*.9;z=p.z-d.x*.9;ry=Math.atan2(d.x,d.z)}
+  else if(ground()){x=st.x+f[0]*5.4-rt[0]*gx;z=st.z+f[1]*5.4-rt[1]*gx;[x,z]=quiet(x,z)}
+  else if(open){const p=LM[open];x=mix(p.c[0],p.s[0],.62)-rt[0]*3;z=mix(p.c[1],p.s[1],.62)-rt[1]*3;[x,z]=quiet(x,z);s=2}else{x=st.x+.4;z=st.z+.3;[x,z]=quiet(x,z);s=1.5}
+  const D=Math.hypot(x-gs.x,z-gs.z);if(D>25||!gs.on){gs.x=x;gs.z=z}else{const k=Math.min(1,dt*(walk?6:2.2));gs.x=mix(gs.x,x,k);gs.z=mix(gs.z,z,k)}
+  const mv=D>.35||walk,to=ry??(D>1.2?Math.atan2(x-gs.x,z-gs.z):Math.atan2(cam.position.x-gs.x,cam.position.z-gs.z));gs.ry+=turn(gs.ry,to)*Math.min(1,dt*6);
+  G.position.set(gs.x,gyAt(gs.x,gs.z)+(mv?Math.abs(Math.sin(T*7))*.06:Math.sin(T*2)*.012),gs.z);G.rotation.y=gs.ry;G.scale.setScalar(mix(G.scale.x,s,.2));G.userData.arm.rotation.z=mv?-.25:-2.35+Math.sin(T*5)*.28;G.userData.l.rotation.x=mv?Math.sin(T*7)*.5:0;G.userData.r.rotation.x=mv?-Math.sin(T*7)*.5:0}
+ G.visible=gs.on=!!show;const v=V(gs.x,G.position.y+1.62*G.scale.x,gs.z);v.project(cam);const ok=show&&v.z<1&&Math.abs(v.x)<.8&&v.y<.82&&v.y>-.95&&!$('sheet').classList.contains('on');mePin.style.display=ok?'':'none';if(ok)mePin.style.transform=`translate(${(v.x+1)/2*innerWidth|0}px,${(1-v.y)/2*innerHeight|0}px) translate(-50%,-100%)`;
+ for(const q of rp2){const c=REG[q.k].c,u=V(c[0],10,c[1]).project(cam),k=st.a>1.06&&!tale&&u.z<1&&Math.abs(u.x)<.95&&Math.abs(u.y)<.95;q.el.style.display=k?'':'none';if(k)q.el.style.transform=`translate(${clamp((u.x+1)/2*innerWidth,60,innerWidth-130)|0}px,${(1-u.y)/2*innerHeight|0}px) translate(-50%,-100%)`}}
+const quiet=(x,z)=>{const n=$('note').textContent,c=$('note').className,q=nt,r=block(x,z);$('note').textContent=n;$('note').className=c;nt=q;return r};
+const PRI={shriji:9,kbm:9,keshi:9,madan:8,bihari:7,khor:7,pili:6,radha:9,kusum:9,daan:9,jati:8,lautha:8,mansi:7,govind:6,aanyor:5};
+function drawPins(){const W=innerWidth,H=innerHeight,g=clamp(1-st.a*4),used=[],v=V();const L=pins.map(q=>{q.gy??=gyAt(q.c[0],q.c[1]);v.set(q.c[0],q.gy+q.h*(g*.75+.25),q.c[1]);const d=v.distanceTo(cam.position);v.project(cam);return{q,d,x:(v.x+1)/2*W,y:(1-v.y)/2*H,ok:v.z<1&&Math.abs(v.x)<1.02&&v.y<1&&v.y>-1.05&&(st.a>.42&&st.a<1.06||st.a<=.42&&d<(ground()?90:dist(st.a)+55)||q.id===open)&&tale!=='lift'&&tale!=='curse'&&tale!=='narada'&&tale!=='queens'}}).sort((a,b)=>(b.q.id===open)-(a.q.id===open)||(st.a>.3?(PRI[b.q.id]||1)-(PRI[a.q.id]||1):a.d-b.d));
+ for(const o of L){const e=o.q.el;if(!o.ok){e.style.display='none';continue}e.style.display='';const w=e.firstChild.textContent.length*7.6+22,b=[o.x-w/2,o.y-58,o.x+w/2,o.y];let hit=b[1]<62||b[0]<2||b[2]>W-68&&o.y>H*.15&&o.y<H*.62||b[2]>W-2||used.some(u=>b[0]<u[2]&&b[2]>u[0]&&b[1]<u[3]&&b[3]>u[1]);if(o.q.id===open)hit=false;if(!hit)used.push(b);else if(st.a<.42||used.some(u=>o.x>u[0]-8&&o.x<u[2]+8&&o.y>u[1]-4&&o.y<u[3]+16)){e.style.display='none';continue}e.className='pin'+(hit?' dot':'')+(o.q.id===open?' on':'');e.style.transform=`translate(${o.x|0}px,${o.y|0}px) translate(-50%,-100%)`}}
+// height slider
+const rail=$('rail');const setA=a=>{st.a=clamp(a,0,AM);fly=null;walk=null;idle=false;if(ground()){[st.x,st.z]=block(st.x,st.z)}ui()};
+const tall=()=>innerWidth<innerHeight?.045:0;function rl(e){const r=rail.getBoundingClientRect();setA((1-(e.clientY-r.top)/r.height)*AM)}rail.onpointerdown=e=>{rail.setPointerCapture(e.pointerId);rl(e);rail.onpointermove=rl};rail.onpointerup=rail.onpointercancel=()=>rail.onpointermove=null;rail.onkeydown=e=>{const k={ArrowUp:.04,ArrowDown:-.04,Home:-1,End:1}[e.key];if(k){e.preventDefault();e.stopPropagation();setA(st.a+k)}};
+// stick
+const sk=$('stick'),kn=sk.firstChild;function sm2(e){const r=sk.getBoundingClientRect();let x=(e.clientX-r.left-56)/44,y=(e.clientY-r.top-56)/44;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}vel.x=x;vel.y=y;kn.style.transform=`translate(${x*34}px,${y*34}px)`}
+sk.onpointerdown=e=>{sk.setPointerCapture(e.pointerId);walk=null;fly=null;ui();sm2(e);sk.onpointermove=sm2};sk.onpointerup=sk.onpointercancel=()=>{sk.onpointermove=null;vel.x=vel.y=0;kn.style.transform=''};
+// touch and mouse on the scene
+const pts=new Map();let tap=null,lastTap=0;const ray=new THREE.Raycaster(),flat=new THREE.Plane(V(0,1,0),0);
+const hitG=(x,y)=>{ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam);return ray.ray.intersectPlane(flat,V())};
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);cv.focus({preventScroll:true});pts.set(e.pointerId,[e.clientX,e.clientY]);tap=pts.size===1?[e.clientX,e.clientY,performance.now()]:null;idle=false;if(!walk&&!(fly&&fly.then))fly=null};
+cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const n=[e.clientX,e.clientY];if(tap&&Math.hypot(n[0]-tap[0],n[1]-tap[1])>9)tap=null;
+ if(pts.size===1){const dx=n[0]-p[0],dy=n[1]-p[1];if(ground()||e.buttons===2){st.yaw-=dx*.0052;if(walk)walk.off=(walk.off||0)-dx*.0052;st.look=clamp(st.look+dy*.004,-1,1.2)}else{const s=(dist(st.a)+4)*1.25/innerHeight,c=Math.cos(st.yaw),q=Math.sin(st.yaw),fy=dy*s/Math.max(.35,Math.sin(pit(st.a)));st.x=cX(st.x-dx*s*c+fy*q);st.z=cZ(st.z-dx*s*q-fy*c)}}
+ else if(pts.size===2){const o=[...pts].find(q=>q[0]!==e.pointerId)[1],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(n[0]-o[0],n[1]-o[1]);let r=Math.atan2(n[1]-o[1],n[0]-o[0])-Math.atan2(p[1]-o[1],p[0]-o[0]);if(r>Math.PI)r-=TAU;if(r<-Math.PI)r+=TAU;st.yaw-=r;zoom(d0/d1)}
+ pts.set(e.pointerId,n)};
+const zoom=k=>setA(Math.pow(Math.max(.4,dist(st.a))*k/1150,1/2.4)-(k<1&&st.a<.05?.02:0));
+cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type==='pointerup'&&tap&&performance.now()-tap[2]<300){const now=performance.now();if(now-lastTap<360&&!ground()){const h=hitG(e.clientX,e.clientY);if(h){const[x,z]=block(h.x,h.z);to({x,z,a:st.a>.45?.27:0})}lastTap=0}else lastTap=now}};
+cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0014))};cv.oncontextmenu=e=>e.preventDefault();
+addEventListener('keydown',e=>{if(e.key==='Escape')shut();if(e.target!==cv&&e.target!==document.body)return;keys[e.key.toLowerCase()]=1;if(e.key==='+'||e.key==='=')setA(st.a+.04);if(e.key==='-')setA(st.a-.04)});addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+// ---------- sound: tanpura drone, wind, birds, temple bell, all synthesised
+let ac=null,mg=null,on=false;const mt=(f,t,d,v,ty='sine')=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(mg);o.start(t);o.stop(t+d);return o};
+function bell(){if(on)[1,2.01,2.74,4.1].forEach((k,i)=>mt(523*k,ac.currentTime+.02,3.2/(i*.6+1),.07/(i+1)))}
+let sn=0,si2=0;function sound(){if(!on||document.hidden)return;const t=ac.currentTime;if(t>sn){sn=t+.95;const f=[196,261.6,261.6,130.8][si2++%4];for(let h=1;h<7;h++)mt(f*h,t,3.4,.03/h)}if(Math.random()<.012){if(cur.ni<.6){const f=2300+Math.random()*1500;for(let i=0;i<3;i++)mt(f,t+i*.13,.1,.016).frequency.linearRampToValueAtTime(f*1.25,t+i*.13+.09)}else for(let i=0;i<6;i++)mt(4300,t+i*.055,.035,.006)}}
+$('snd').onclick=()=>{on=!on;$('snd').setAttribute('aria-pressed',on);try{if(!ac){ac=new(window.AudioContext||webkitAudioContext)();mg=ac.createGain();mg.connect(ac.destination);const b=ac.createBuffer(1,ac.sampleRate*4,ac.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++)d[i]=(l=l*.985+(Math.random()*2-1)*.015)*2;const s=ac.createBufferSource();s.buffer=b;s.loop=true;const g=ac.createGain();g.gain.value=.25;s.connect(g).connect(mg);s.start()}ac.resume();mg.gain.setTargetAtTime(on?.9:0,ac.currentTime,.2);bell()}catch(e){on=false}};
+// ---------- frame
+let last=performance.now(),slow=0,fr=0,shX=1e9,shZ=0,T=0;const q0=V();
+function step(dt){T+=dt;waterU.t.value=T;
+ if(fly){fly.t+=dt/fly.s;const k=clamp(fly.t),e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2,{f,e:o}=fly;for(const c of['x','z','yaw','look','pf'])st[c]=mix(f[c],o[c],e);st.a=mix(f.a,o.a,e)+Math.sin(Math.PI*e)*fly.b;if(k>=1){const t=fly.then;fly=null;t&&t()}}
+ else if(walk){const rc=walk.c||route,L=walk.L||RL;walk.t=(walk.t+dt*(walk.rg&&walk.rg!=='gov'?4.6:7.5)/L)%1;const p=rc.getPointAt(walk.t),d=rc.getTangentAt((walk.t+3/L)%1);walk.off=(walk.off||0)*(pts.size?1:Math.exp(-dt*.35));st.x=p.x;st.z=p.z;st.a=0;st.yaw+=turn(st.yaw,Math.atan2(d.x,-d.z)+walk.off)*Math.min(1,dt*2.4);let b=null;for(const q of PLACES){if(q.reg?walk.rg===q.reg&&Math.min(Math.hypot(q.s[0]-st.x,q.s[1]-st.z),Math.hypot(q.c[0]-st.x,q.c[1]-st.z)-2)<9:(walk.rg||'gov')==='gov'&&Math.abs(turn(q.t*TAU,walk.t*TAU))/TAU*RL<9)b=q}if(b&&walk.last!==b.id){walk.last=b.id;bell();note('You have reached '+b.name+'. Tap its name for the story.',5500);if(!pts.size)walk.off=clamp(turn(st.yaw,Math.atan2(b.c[0]-st.x,-(b.c[1]-st.z))),-1.3,1.3)}}
+ else{let x=vel.x+(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0),y=vel.y+(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0);st.yaw+=((keys.e?1:0)-(keys.q?1:0))*dt*1.4;if(ground()&&vel.x){st.yaw+=vel.x*dt*.9;x-=vel.x*.55}if(x||y){const s=(ground()?9:10+dist(st.a)*.7)*dt,c=Math.cos(st.yaw),n=Math.sin(st.yaw);let X2=st.x+(x*c-y*n)*s,Z2=st.z+(x*n+y*c)*s;if(ground())[X2,Z2]=block(X2,Z2);st.x=cX(X2);st.z=cZ(Z2);idle=false}else if(idle&&!calm)st.yaw+=dt*.012}
+ light(tale==='lift'?STORM:tale==='narada'&&step1===2?RASN:TIMES[ti],calm?1:Math.min(1,dt*1.6));
+ liftK=calm?+(tale==='lift'):mix(liftK,+(tale==='lift'),Math.min(1,dt*.95));if(liftK<.002)liftK=0;const lu=liftK>0;lift.visible=rain.visible=under.visible=lu;hill.position.y=liftK*21;lift.position.y=0;rain.position.set(cam.position.x,((-T*46)%40),cam.position.z);rain.material.opacity=.42*liftK*(ground()&&lu?0:1);
+ wet1=calm?drain:mix(wet1,drain,Math.min(1,dt*.8));KU.radha.water.position.y=-1.45-wet1*1.75;for(const k in SCN)SCN[k].visible=k==='kankan'?wet1>.75:!!on2(k);SCN.rasa.userData.ring.rotation.y=calm?0:-T*.22;SCN.kankan.rotation.y=-T*.06;{const u=SCN.queens.userData.u,q=on2('queens')?clamp((u.q||0)+dt*.3):0;u.q=q;u.position.y=-1.9*(1-sm(q))}
+ if(tale==='curse'&&!(fly&&fly.t<.7))sinkK=mix(sinkK,1,Math.min(1,dt*.42));hill.scale.y=sinkK;
+ pea.visible=tale==='pea'||pea.material.opacity>.01;pea.material.opacity=mix(pea.material.opacity,tale==='pea'?.9:0,Math.min(1,dt*2));
+ const tg=gyAt(st.x,st.z);gyS=fly&&fly.t<.02?gyS:mix(gyS,tg,Math.min(1,dt*7));
+ const gd=Math.hypot(st.x+20,st.z+25),gNear=gd<1150||st.a>.95;for(const m of heavy)m.visible=gNear;for(const k in RGN){const g=RGN[k];g.vis=Math.hypot(st.x-REG[k].c[0],st.z-REG[k].c[1])<800||st.a>.95;g.g.visible=g.vis}
+ const nr=st.a>.4?3:.25;if(cam.near!==nr){cam.near=nr;cam.updateProjectionMatrix()}
+ const far=st.a>.42||!gNear;pM.visible=hM.visible=tufts.visible=!far;if(!far)pil.forEach((p,i)=>{p.t=(p.t+dt*p.v*1.1/RL)%1;const k=p.t*900,j=k|0,A=RP[j],B=RP[(j+1)%900],f=k-j,dx=B[0]-A[0],dz=B[1]-A[1],l=Math.hypot(dx,dz)||1;O.position.set(mix(A[0],B[0],f)-dz/l*p.o,Math.abs(Math.sin(T*5*p.v+p.k))*.05,mix(A[1],B[1],f)+dx/l*p.o);const near1=ground()&&Math.hypot(O.position.x-cam.position.x,O.position.z-cam.position.z)<4.5;O.rotation.set(0,Math.atan2(dx,dz),Math.sin(T*5*p.v+p.k)*.05);O.scale.setScalar(near1?.001:p.s);O.updateMatrix();pM.setMatrixAt(i,O.matrix);hM.setMatrixAt(i,O.matrix)});pM.instanceMatrix.needsUpdate=hM.instanceMatrix.needsUpdate=!far;
+ for(let i=0;i<26;i++){const g=i%2,a=T*.12*(1+g*.3)+i*.13+g*2,r=70+g*50+(i%5)*4;O.position.set((g?150:-120)+Math.cos(a)*r,30+g*12+Math.sin(a*2+i)*3,(g?-270:60)+Math.sin(a)*r);O.rotation.set(0,-a,Math.sin(T*6+i)*.25);O.scale.set(1,1+Math.sin(T*7+i)*2.4,1);O.updateMatrix();birds.setMatrixAt(i,O.matrix)}birds.instanceMatrix.needsUpdate=true;birds.visible=cur.ni<.5&&!lu;
+ const W=innerWidth,H=innerHeight,s=$('sheet').classList.contains('on'),r=s?$('sheet').getBoundingClientRect():null,wide=W>=760,tx=s&&wide?-197:0,ty=s&&!wide?$('sheet').offsetHeight*.42:0,e=calm?1:Math.min(1,dt*5);shift[0]=mix(shift[0],tx,e);shift[1]=mix(shift[1],ty,e);cam.setViewOffset(W,H,shift[0],shift[1],W,H);
+ setCam();guideStep(dt);const D=dist(st.a);scene.fog.near=60+D*1.1;scene.fog.far=(lu?420:900)+D*3;waterU.fog.value.set(scene.fog.near,scene.fog.far);sky.position.copy(cam.position);lampM.size=1.5+D*.012;
+ const fx=st.x+Math.sin(st.yaw)*(ground()?40:0),fz=st.z-Math.cos(st.yaw)*(ground()?40:0);sun.castShadow=st.a<.5;q0.copy(waterU.sunD.value);sun.target.position.set(fx,0,fz);sun.position.set(fx+q0.x*220,Math.max(q0.y,.28)*220,fz+q0.z*220);if(st.a<.5&&(++fr%(ground()?3:4)===0||Math.hypot(fx-shX,fz-shZ)>3)){ren.shadowMap.needsUpdate=true;shX=fx;shZ=fz}
+ $('knob').style.top=(1-clamp(st.a/AM))*100+'%';rail.setAttribute('aria-valuenow',Math.round(clamp(st.a/AM)*100));sk.style.display=ground()&&!walk&&!fly&&!(s&&!wide)?'block':'none';$('bar').style.visibility=s&&!wide?'hidden':'';if(performance.now()>nt)$('note').classList.remove('on');$('alt').classList.toggle('up',s&&!wide);drawPins();sound()}
+function loop(n){const ms=n-last;last=n;if(!window.GVstop){step(Math.min(.05,ms/1000));ren.render(scene,cam);if(ms<200)slow=mix(slow,ms,.03);if(slow>30&&dpr>1&&n>6000){dpr=Math.max(1,dpr*.8);ren.setPixelRatio(dpr);size();slow=16}}requestAnimationFrame(loop)}
+light(TIMES[0],1);step(0);ren.render(scene,cam);$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);note('Drag to move, pinch to zoom, and slide right down to stand on the ground. Slide right up to see all of Braj.',7000);requestAnimationFrame(loop);
+}catch(e){console.error(e);document.getElementById("lmsg").textContent="This device could not start the 3D view. Try another browser, or turn off low power mode."}},60);
+</script></body></html>
