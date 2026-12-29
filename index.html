@@ -122,10 +122,10 @@ const PLACES=[
  see:`The pond lies just across the low ridge from Kusum Sarovar, on your right as you walk north. You can't see it from the road. Tradition says Vajranabha established it with the guidance of the sage Shandilya.`},
 {id:'radha',name:'Radha Kund',hi:'राधा कुण्ड · Radha’s own pond',h:10,
  story:`When Krishna made his pond, Radha and her friends dug one of their own beside it with their bangles. The waters of every holy river flowed across to fill it. Each then bathed in the other's pond.`,
- see:`Many Vaishnavas hold this to be the holiest place of all. Sri Chaitanya identified the two lost ponds in 1514, when they were small pools in the rice fields. Raghunatha Dasa Goswami had them dug out in the mid-1500s. Pilgrims bathe in Radha Kund, then Shyam Kund, then Radha Kund again.`},
+ see:`Many Vaishnavas hold this to be the holiest place of all. Sri Chaitanya identified the two lost ponds in 1514, when they were small pools in the rice fields. Raghunatha Dasa Goswami had them dug out in the mid-1500s. Pilgrims bathe in Radha Kund, then Shyam Kund, then Radha Kund again. A narrow walkway runs between the two, and a stone of Govardhan is worshipped there.`},
 {id:'shyam',name:'Shyam Kund',hi:'श्याम कुण्ड · Krishna’s pond',h:9,
  story:`Krishna had killed Arishtasura, a demon in the form of a bull. The gopis told him that killing a bull was still a sin, and that he must bathe in every holy river. He struck the ground with his heel, and all the rivers came to him.`,
- see:`Notice the crooked outline. While it was being dug, the Pandavas were revealed in a dream to be living on its bank as trees. Raghunatha Dasa had the diggers go around them, and the pond kept its odd shape.`},
+ see:`Notice the crooked outline, and the five trees on the bank. While it was being dug, the Pandavas were revealed in a dream to be living on its bank as trees. Raghunatha Dasa had the diggers go around them, and the pond kept its odd shape.`},
 {id:'raghu',name:'Raghunath Das Goswami’s Samadhi',hi:'रघुनाथ दास गोस्वामी समाधि',h:8,
  story:`Raghunath Das was the son of a very rich family and gave all of it up. He came to Braj after Chaitanya Mahaprabhu's passing and spent the rest of his long life beside Radha Kund, eating almost nothing and absorbed in prayer.`,
  see:`The samadhi, his resting place, is on the northern bank of Radha Kund. He is one of the six Goswamis.`},
@@ -372,7 +372,7 @@ for(const r of RID)mkHill(r,hill,under);
 // ---------- kunds
 const rect=(w,d)=>[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
 const axis=(t,c=S)=>{const d=c.getTangentAt(t);return Math.atan2(d.x,d.z)};
-const KU={mansi:{c:pin('mansi'),g:rect(28,15)},kusum:{c:Np(TT.kusum,28.6),g:rect(25,30),ry:axis(TT.kusum,N)},uddhav:{c:Np(TT.uddhav,-11),g:rect(9,10),ry:axis(TT.uddhav,N)},radha:{c:[pin('radha')[0]-8,pin('radha')[1]],g:[[-9,-7],[1.5,-8.4],[9.5,-7],[9,6.5],[1,8.2],[-8.6,7]]},shyam:{c:[pin('shyam')[0]+6,pin('shyam')[1]-1],g:[[-9,-6.6],[-3,-9.4],[4.5,-7],[10.5,-8.6],[9,-1],[10.5,6.8],[1.5,8.6],[-4.5,5.8],[-9,7.2]]},narada:{c:[190,-214],g:rect(11,10)},govind:{c:Sp(TT.govind,16),g:rect(10.5,13),ry:axis(TT.govind)},surabhi:{c:Sp(TT.surabhi,-15.5),g:rect(9,10),ry:axis(TT.surabhi)},apsara:{c:[pin('apsara')[0]+1,pin('apsara')[1]+1],g:rect(11,8.5)},naval:{c:[-311.5,319],g:rect(9,8)},sanka:{c:Sp(TT.sanka,17.6),g:rect(8,14),ry:axis(TT.sanka)},airavat:{c:Sp(TT.airavat,-16.8),g:rect(8,11.5),ry:axis(TT.airavat)}};
+const KU={mansi:{c:pin('mansi'),g:rect(28,15)},kusum:{c:Np(TT.kusum,28.6),g:rect(25,30),ry:axis(TT.kusum,N)},uddhav:{c:Np(TT.uddhav,-11),g:rect(9,10),ry:axis(TT.uddhav,N)},radha:{c:[271.20,-410.90],g:[[-9.70,-4.70],[3.50,-10.30],[9.90,5.10],[-3.70,9.90]]},shyam:{c:[299.00,-412.60],g:[[-17.00,1.40],[-8.40,-3.00],[0.60,-10.20],[13.20,-6.60],[9.40,7.20],[6.40,9.80],[1.00,9.20],[-0.40,6.00],[-6.60,6.20],[-15.00,6.20]]},narada:{c:[190,-214],g:rect(11,10)},govind:{c:Sp(TT.govind,16),g:rect(10.5,13),ry:axis(TT.govind)},surabhi:{c:Sp(TT.surabhi,-15.5),g:rect(9,10),ry:axis(TT.surabhi)},apsara:{c:[pin('apsara')[0]+1,pin('apsara')[1]+1],g:rect(11,8.5)},naval:{c:[-311.5,319],g:rect(9,8)},sanka:{c:Sp(TT.sanka,17.6),g:rect(8,14),ry:axis(TT.sanka)},airavat:{c:Sp(TT.airavat,-16.8),g:rect(8,11.5),ry:axis(TT.airavat)}};
 const inP=(p,x,z)=>{let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[c,d]=p[j];if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)k=!k}return k};
 const inset=(p,o)=>p.map((q,i)=>{const a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length];const e=(u,v)=>{const l=Math.hypot(v[0]-u[0],v[1]-u[1]);return[-(v[1]-u[1])/l,(v[0]-u[0])/l]},m=e(a,q),n=e(q,b),k=1+m[0]*n[0]+m[1]*n[1];return[q[0]+(m[0]+n[0])/k*o,q[1]+(m[1]+n[1])/k*o]});
 const waterU={t:{value:0},sky:{value:C('#fff')},deep:{value:C('#1f5a4c')},sunD:{value:V(0,1,0)},sunC:{value:C('#fff')},fogC:{value:C('#fff')},fog:{value:new THREE.Vector2(100,1500)}};
@@ -388,8 +388,8 @@ const water=new THREE.ShaderMaterial({uniforms:waterU,transparent:true,vertexSha
  }`});
 const lamps=[],gh=new Bat();
 for(const k in KU){const u=KU[k],a=u.ry||0,co=Math.cos(a),si=Math.sin(a);u.p=u.g.map(([x,z])=>[u.c[0]+x*co+z*si,u.c[1]-x*si+z*co]);u.r=Math.max(...u.g.map(q=>Math.hypot(...q)));
- const wd=.6,ng=6;const lp=u.p.length,out=inset(u.p,-1.6);
- for(let s=-1;s<ng;s++){const A=s<0?out:inset(u.p,s*wd),B=inset(u.p,(s+1)*wd),y=s<0?.12:-.36*s-.05,y2=-.36*(s+1)-.05;const col=s<0?K.pale:s%2?K.step:K.sand,rc=K.pink;
+ const wd=.6,ng=6,rk=k==='radha'||k==='shyam';const lp=u.p.length,out=inset(u.p,-1.6);
+ for(let s=-1;s<ng;s++){const A=s<0?out:inset(u.p,s*wd),B=inset(u.p,(s+1)*wd),y=s<0?.12:-.36*s-.05,y2=-.36*(s+1)-.05;const col=s<0?K.pale:rk?C(s%2?'#cf8058':'#e3a47c'):s%2?K.step:K.sand,rc=rk?C('#a8523a'):K.pink;
   for(let i=0;i<lp;i++){const j=(i+1)%lp,[a0,a1]=A[i],[b0,b1]=A[j],[c0,c1]=B[j],[d0,d1]=B[i];gh.quad([a0,y,a1],[d0,y,d1],[c0,y,c1],[b0,y,b1],col);gh.quad([d0,y,d1],[d0,y2,d1],[c0,y2,c1],[c0,y,c1],rc)}}
  const pool=inset(u.p,2.35),sh=new THREE.Shape(pool.map(q=>new THREE.Vector2(q[0],-q[1]))),g=new THREE.ShapeGeometry(sh);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,water);m.position.y=-1.45;m.renderOrder=2;scene.add(m);u.pool=pool;u.water=m;
  const fl=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(inset(u.p,k==='kusum'?-70:-1).map(q=>new THREE.Vector2(q[0],-q[1])))).rotateX(-Math.PI/2),k==='radha'?new THREE.MeshLambertMaterial({color:'#5d4430'}):new THREE.MeshBasicMaterial({color:'#0e2b27'}));fl.position.y=k==='kusum'?-22:-3;scene.add(fl);
@@ -432,11 +432,29 @@ const ch=(q,s,h,c,dc)=>{bt.at(...q,0,s);chhatri(bt,0,.15,0,1.4,h,c,dc);blk(...q,
   const k=[pin('sanatana')[0]-8,pin('sanatana')[1]+8.5],ks=[-12,-104];put('chak',k,ks,.2);bt.at(...k,face(k,ks),.75);temple(bt,3.6,6.8,K.grey.clone().lerp(K.white,.4),K.pale,K.grey);bt.cyl(K.dark,3.6,0,5.4,.6,1).add(new THREE.SphereGeometry(1,10,8),K.dark,3.6,1,5.4,.5,.6,.5);blk(...k,4)}
  // Uddhav
  {put('uddhav',KU.uddhav.c,Np(TT.uddhav,-20),.19);const q=Np(TT.uddhav+.07,-12);bt.at(...q,face(q,Np(TT.uddhav+.07,-30)),.75);temple(bt,3,5.4,K.gold.clone().lerp(K.white,.45),K.white,K.pink);blk(...q,3)}
- // Radha + Shyam
- {const R0=KU.radha.c,S0=KU.shyam.c;put('radha',R0,[R0[0],R0[1]-12],.23);put('shyam',S0,[S0[0],S0[1]-13],.23);for(const k of['radha','shyam'])KU[k].p.forEach((q,i)=>{if(i%2)ch(q,.6,2.4,k=='radha'?K.pink:K.sand,K.white)});
-  bt.at(...R0);bt.add(lathe([[2.15,-3],[2.05,-1.15],[1.7,-1.15],[1.7,-2.4]],20),K.sand,0,0,0);{const q=new THREE.Mesh(new THREE.CircleGeometry(1.75,20).rotateX(-Math.PI/2),water);q.position.set(R0[0],-1.3,R0[1]);q.renderOrder=3;scene.add(q)}// Kankan Kund, the gopis' first pond
-  for(const[x,z,y,cl]of[[R0[0]-14,R0[1]+3,Math.PI/2,K.red],[R0[0]+1,R0[1]+13,Math.PI,K.white],[S0[0]+1,S0[1]+13,Math.PI,K.pink]]){bt.at(x,z,y,.75);temple(bt,3.7,7,cl,K.pale,K.white);blk(x,z,3.8)}}
- put('sanka',KU.sanka.c,Sp(TT.sanka,26),.19);put('airavat',KU.airavat.c,Sp(TT.airavat,-26),.19);put('raghu',[284,-438.6],[284,-431.4],.18);
+ // Radha + Shyam, from their mapped outlines: a tilted square and a long crooked pond, with one walkway between
+ {const ku=KU.radha,ks=KU.shyam,R0=ku.c,S0=ks.c,g=new Bat(),RS=C('#b9603f'),RL2=C('#dd9a70'),W1=C('#f6efe2'),ed=(u,i,t,o)=>{const p=u.p,n=p.length,a=p[i],b=p[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);return[a[0]+dx*t+dz/l*o,a[1]+dz*t-dx/l*o]};
+  put('radha',R0,ed(ku,3,.5,2.6),.23);put('shyam',S0,ed(ks,3,.5,1.5),.23);
+  // small domed kiosks on the corners
+  for(const[u,i]of[[ku,0],[ku,1],[ku,3],[ks,2],[ks,3],[ks,5],[ks,8]]){const q=u.p[i],l=Math.hypot(q[0]-u.c[0],q[1]-u.c[1]),o=[q[0]+(q[0]-u.c[0])/l*.9,q[1]+(q[1]-u.c[1])/l*.9];ch(o,.5,2.2,u===ku?K.pink:K.sand,K.white)}
+  // the walkway, low railings, and the openings where the two waters meet
+  {const a=ed(ku,1,.62,0),b=ed(ku,1,1,0),m=ed(ku,1,.81,1.45),ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]),L=Math.hypot(b[0]-a[0],b[1]-a[1]);g.at(...m,ry);g.box(RL2,0,0,0,L+1.5,.17,2.9);g.box(W1,0,.17,0,L+1.5,.03,1);
+   for(const e of[-1,1]){for(let i=0;i<=8;i++)g.box(RS,(i/8-.5)*L,.17,e*1.3,.14,.62,.14);g.box(W1,0,.74,e*1.3,L+.2,.1,.2)}}
+  // Giriraj, worshipped at the head of the walkway
+  {const q=[ed(ku,1,.36,3.9),ed(ku,1,.81,1.45)];g.at(...q[0],face(q[0],q[1]));g.box(W1,0,0,0,2.5,.5,2.5);for(const x of[-1,1])for(const z of[-1,1])g.cyl(RS,x*.95,.5,z*.95,.11,1.7);g.box(W1,0,2.2,0,2.6,.18,2.6);dome(g,0,2.38,0,.95,K.saf);g.add(new THREE.IcosahedronGeometry(1,1),C('#5b4638'),0,.85,0,.52,.62,.45);g.cyl(K.saf,0,1.02,0,.5,.1);blk(...q[0],1.5)}
+  // arcaded bathing houses along the bank
+  const row=(u,i,t,len)=>{const c=ed(u,i,t,3.5),a=face(c,ed(u,i,t,0)),n=Math.round(len/1.5);g.at(...c,a);g.box(RS,0,0,0,len+.6,.35,3.4);g.box(RL2,0,.35,-.2,len,2.3,2.6);arches(g,0,.38,1.12,len-.3,n,1.9,0,W1);g.box(W1,0,2.65,0,len+.5,.16,3.2);g.box(RL2,0,2.81,-.6,len*.62,1.7,1.7);arches(g,0,2.84,.27,len*.6,Math.round(n*.6),1.4,0,W1);g.box(W1,0,4.5,-.6,len*.66,.14,2);for(const e of[-1,1])chhatri(g,e*(len/2-.7),2.8,.3,.6,1.1,RS,W1,6);dome(g,0,4.64,-.6,.7,W1);for(let k=-1;k<=1;k++)blk(c[0]+Math.cos(a)*k*len*.33,c[1]-Math.sin(a)*k*len*.33,2.1)};
+  row(ku,2,.52,9.5);row(ks,2,.55,8.5);
+  // temples on the banks, and the little Jihva Mandir to the north
+  for(const[p,to,s,cl,r]of[[[253.6,-405.5],R0,.75,K.red,3.8],[[288.5,-400],S0,.75,K.white,3.8],[[302.6,-396.4],S0,.68,K.pink,3.5],[[283.5,-424],[283.5,-412],.45,K.white,2.3]]){g.at(...p,face(p,to),s);temple(g,3.7,7,cl,K.pale,K.white);blk(...p,r)}
+  ku.tr=[];
+  // the five Pandavas, living on the bank as trees; and the tamal tree
+  for(const[i,t,s]of[[0,.5,.95],[0,1,1.1],[1,.33,1.25],[1,.66,1],[1,.98,1.1]]){const q=ed(ks,i,t,3.3);g.at(...q);g.cyl(RS,0,0,0,1.15,.5);g.cyl(W1,0,.5,0,1.22,.1);ku.tr.push([...q,s]);blk(...q,1.25)}
+  {const q=[284.6,-402.3];g.at(...q);g.cyl(W1,0,0,0,1.2,.45);g.cyl(RS,0,.45,0,1.28,.1);ku.tr.push([...q,.8]);blk(...q,1.3)}
+  scene.add(g.mesh());
+  // Kankan Kund, the gopis' first pond, under the water until Radha Kund is drained
+  bt.at(...R0);bt.add(lathe([[2.15,-3],[2.05,-1.75],[1.7,-1.75],[1.7,-2.6]],20),K.sand,0,0,0);const q=new THREE.Mesh(new THREE.CircleGeometry(1.75,20).rotateX(-Math.PI/2),water);q.position.y=1.1;q.renderOrder=3;ku.kk=q}
+ put('sanka',KU.sanka.c,Sp(TT.sanka,26),.19);put('airavat',KU.airavat.c,Sp(TT.airavat,-26),.19);put('raghu',[267.6,-424.6],[267.2,-431.2],.18);
  {const c=KU.narada.c;put('narada',c,[c[0]-2,c[1]-10],.2);bt.at(c[0]+10,c[1],-Math.PI/2,.8);temple(bt,2.8,5,K.white,K.pale,K.saf);blk(c[0]+10,c[1],3.2)}}
 {// the old Shrinathji temple stands on the hill itself, above Jatipura
  const t=TT.nath,p=Sp(t);put('nathji',p,Sp(t-.045,-26.5),.27);const b=new Bat().at(p[0],p[1],face(p,Sp(t,20)),.62,hillY(...p)-.8);b.box(K.grey,0,-2,0,9,2.6,12);temple(b,3.4,5.6,K.white,K.pale,K.saf);hill.add(b.mesh())}
@@ -487,7 +505,7 @@ const strip=(P,w,y,col,po,close,gy)=>{const B=new Bat(),c=C(col),n=P.length;for(
 const GVR=[];{const a=un(GV.r);let i=0;while(i<a.length){const t=a[i],n=a[i+1],P=[];i+=2;for(let j=0;j<n;j++,i+=4)P.push([(a[i]|a[i+1]<<8)/20-1600,(a[i+2]|a[i+3]<<8)/20-1400]);let S1=[];const cut=()=>{if(S1.length>1&&Math.hypot(S1[0][0]-S1[S1.length-1][0],S1[0][1]-S1[S1.length-1][1])>9)GVR.push([t,S1]);S1=[]};for(let j=0;j<P.length;j++){const p=P[j],q=P[j+1];if(!q){S1.push(p);break}const l=Math.hypot(q[0]-p[0],q[1]-p[1]),N=Math.max(1,Math.ceil(l/6)),nr=Math.abs(p[0])<420&&Math.abs(p[1])<520;if(!nr){S1.push(p);continue}for(let k=0;k<N;k++){const x=mix(p[0],q[0],k/N),z=mix(p[1],q[1],k/N);near(x,z).d<1.2||wet(x,z,3.4)?cut():S1.push([x,z])}}cut()}}
 // small temples and ashrams, then houses, where the map has them
 const TMP=[];for(const[x,z]of prs(GV.tm)){for(let r=0;r<9;r+=1.5){let ok=0;for(let k=0;k<8&&!ok;k++){const X=x+Math.cos(k*.785)*r,Z=z+Math.sin(k*.785)*r;if(free(X,Z,2.6)&&!TMP.some(t=>Math.hypot(t[0]-X,t[1]-Z)<8)){let b=null,m=1e9;for(const p of RP){const d=Math.hypot(p[0]-X,p[1]-Z);if(d<m){m=d;b=p}}TMP.push([X,Z,Math.atan2(b[0]-X,b[1]-Z)]);blk(X,Z,2.9);ok=1}}if(ok)break}}
-{const a=un(GV.b);for(let i=0;i<a.length;i+=6){const x=(a[i]|a[i+1]<<8)/60-500,z=(a[i+2]|a[i+3]<<8)/60-520,k=a[i+4]/40,ry=a[i+5]/255*Math.PI,r=hash(x*.37,z*.71),r2=hash(z*.53,x*.29),sx=k*(.86+.3*r),sz=k*(1.12-.26*r);if(Math.hypot(x-KU.kusum.c[0],z-KU.kusum.c[1])<32||!free(x,z,k*.5-.6))continue;houses.push({x,z,sx,sz,sy:(r<.42?1:r<.88?2:3)*1.7+.25+r2*.3,ry,c:hc[r2*hc.length|0]})}scene.add(houseInst(houses))}
+{const a=un(GV.b);for(let i=0;i<a.length;i+=6){const x=(a[i]|a[i+1]<<8)/60-500,z=(a[i+2]|a[i+3]<<8)/60-520,k=a[i+4]/40,ry=a[i+5]/255*Math.PI,r=hash(x*.37,z*.71),r2=hash(z*.53,x*.29),sx=k*(.86+.3*r),sz=k*(1.12-.26*r);if(Math.hypot(x-KU.kusum.c[0],z-KU.kusum.c[1])<32||KU.radha.tr.some(q=>Math.hypot(x-q[0],z-q[1])<4.6)||!free(x,z,k*.5-.6))continue;houses.push({x,z,sx,sz,sy:(r<.42?1:r<.88?2:3)*1.7+.25+r2*.3,ry,c:hc[r2*hc.length|0]})}scene.add(houseInst(houses))}
 // ---------- trees, scrub, rocks
 const lump=(b,c,x,y,z,r,sy=.8)=>{const g=new THREE.IcosahedronGeometry(1,r>1.32?2:1),p=g.attributes.position;for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i),k=.8+.4*noise(v.x*2.4+x*3+9,v.y*2.4+v.z*2+z);p.setXYZ(i,v.x*k,v.y*k,v.z*k)}const nn=g.attributes.normal;for(let i=0;i<p.count;i++){const v=V().fromBufferAttribute(p,i).normalize();nn.setXYZ(i,v.x,v.y,v.z)}b.add(g,c,x,y,z,r,r*sy,r)};
 let tufts;const T1=new Bat(),T2=new Bat(),bark=new THREE.Color(1.5,.62,.95);T1.cyl(bark,0,0,0,.26,2.4,.16);lump(T1,C('#fff'),0,3.5,0,1.9);lump(T1,C('#d9d9c8'),1.2,2.9,.5,1.2);lump(T1,C('#eee'),-1,3,-.6,1.3);T2.cyl(bark,0,0,0,.2,3,.12);lump(T2,C('#fff'),0,4.6,0,1.35,1.5);lump(T2,C('#ddd'),.7,3.5,.3,.9);
@@ -495,6 +513,7 @@ const trees=[[],[]],tc=['#5f7a2c','#4f6d2a','#7b8a35','#3f5f2c','#8a9440'].map(C
 for(let i=0;i<620;i++){const r=RID[R()<.78?0:1],q=r.s[R()*160|0],e=(R()<.5?-1:1)*(q.w+rr(2,26));tree(q.x+q.nx*e,q.z+q.nz*e,rr(.7,1.5))}
 for(let i=0;i<520;i++){const q=RP[R()*900|0],a=R()*TAU,d=rr(6,16);tree(q[0]+Math.cos(a)*d,q[1]+Math.sin(a)*d,rr(.8,1.6))}
 for(let i=0;i<600;i++)tree(rr(-480,480),rr(-500,460),rr(.8,1.8));
+KU.radha.tr.forEach(([x,z,s],i)=>trees[i%2&&i<5?1:0].push({x,z,s,ry:i*1.7,c:tc[i==5?3:i%3]}));
 for(const k in KU)for(let i=0;i<16;i++){const u=KU[k],a=R()*TAU;tree(u.c[0]+Math.cos(a)*(u.r+rr(2,14)),u.c[1]+Math.sin(a)*(u.r+rr(2,14)),rr(.9,1.6))}
 const leaf=lam({side:THREE.DoubleSide},.45,0,1.4,`if(diffuseColor.g>diffuseColor.r*1.02){float lf=gn(vWp.xy*6.5+vWp.z*5.)*.55+gn(vWp.zy*8.+vWp.x*6.)*.45;float nn=clamp(1.4-length(vViewPosition)/80.,0.,1.);if(lf>1.-.42*nn)discard;diffuseColor.rgb*=mix(1.,.45+1.15*lf,nn);}`);scene.add(inst(T1.geo(),leaf,trees[0]),inst(T2.geo(),leaf,trees[1]));
 {const rk=[],bs=[],rc=['#a27a5b','#7d6150','#c39c76','#8b5b45','#5f4c42'].map(C);for(let i=0;i<3000;i++){const r=RID[R()<.8?0:1],t=rr(.01,.99),v=rr(-1.02,1.02),p=r.c.getPointAt(t),d=r.c.getTangentAt(t),w=r.W(t),x=p.x-d.z*v*w,z=p.z+d.x*v*w,y=Math.max(0,prof(r,t,v,x,z)),k=r===RID[0]?.78:.45;if(R()<.64)rk.push({x,y:y-.05,z,sx:rr(.4,1.9)*k,sy:rr(.35,1.5)*k,sz:rr(.4,1.7)*k,ry:R()*TAU,rx:rr(-.5,.5),c:rc[R()*5|0]});else bs.push({x,y:y+.15,z,sx:rr(.5,1.3),sy:rr(.4,1),sz:rr(.5,1.3),ry:R()*TAU,c:tc[R()*5|0]})}
@@ -579,7 +598,9 @@ const glow=(g,x,z,s,c='#ffd58a')=>{const p=new THREE.PointLight(c,1.6,s,1.4);p.p
  for(let i=0;i<21;i++){const w2=i%2?5.6:4.2,t=dir+Math.PI/2+(i/20-.5)*3.7+Math.PI/2,p=[SING[0]+Math.sin(t)*w2,SING[1]+Math.cos(t)*w2];if(KU&&inP(KU.kusum.p,...p))continue;fig(b,...p,face(p,SING),SKN,i===10?K.white:cs[i%7],{top:K.gold,veil:i===10?K.gold:cs[(i+2)%7],wide:1.25,s:1.15,up:i%3?0:2,fold:i%3})}g.add(b.mesh(fm));
  const u=new THREE.Group(),c=new Bat();fig(c,0,0,0,C('#4a74a8'),K.gold,{top:K.saf,crown:2,s:1.45});u.add(c.mesh(fm));const l=new Bat();for(let i=0;i<9;i++)lump(l,i%2?C('#5f8a2c'):C('#87a83a'),Math.cos(i*.7)*1.3,.25,Math.sin(i*.7)*1.1,.55);u.add(l.mesh(leaf));u.position.set(SING[0],0,SING[1]);u.rotation.y=face(SING,Np(TT.kusum+.2,28));g.add(u);glow(g,...SING,20);g.userData.u=u.children[0]}
 {// pilgrims wading round Kankan Kund
- const g=mk('kankan'),b=new Bat();for(let i=0;i<11;i++){const t=i/11*TAU+(i%3)*.12,q=3.1+(i%2)*.7;fig(b,Math.cos(t)*q,Math.sin(t)*q,-t,SKN,wc[i%7],{s:.95,fold:1})}g.add(b.mesh(fm));g.position.set(KU.radha.c[0],-3.05,KU.radha.c[1])}
+ const g=mk('kankan'),b=new Bat();for(let i=0;i<11;i++){const t=i/11*TAU+(i%3)*.12,q=3.1+(i%2)*.7;fig(b,Math.cos(t)*q,Math.sin(t)*q,-t,SKN,wc[i%7],{s:.95,fold:1})}g.add(b.mesh(fm),KU.radha.kk);g.position.set(KU.radha.c[0],-3.05,KU.radha.c[1]);
+ // pilgrims bathing on the steps
+ const pb=new Bat();for(const[k,L]of[['radha',[[0,.3],[0,.42],[1,.3],[2,.35],[2,.62],[3,.25],[3,.8]]],['shyam',[[0,.6],[1,.4],[1,.52],[2,.3],[2,.62],[3,.2],[8,.4],[8,.6]]]]){const u=KU[k],e=inset(u.p,1.5);L.forEach(([i,t],n)=>{const a=e[i],c=e[(i+1)%e.length],x=mix(a[0],c[0],t),z=mix(a[1],c[1],t);fig(pb,x,z,face([x,z],u.c),SKN,wc[(n*3+i)%7],{s:.9,fold:1})})}const pm=pb.mesh(fm);pm.position.y=-.77;scene.add(pm)}
 // ---------- Barsana and Vrindavan, at their true distance and direction from Govardhan
 HV=null;const RGN={},RT={},HG={},hgAdd=(x,z,w,d,a)=>{const k=(x/20|0)+','+(z/20|0);(HG[k]=HG[k]||[]).push([x,z,w/2,d/2,Math.cos(a),Math.sin(a)])},pts2=a=>{const o=[];for(let i=0;i<a.length;i+=2)o.push([a[i],a[i+1]]);return o},RIV=VR.riv.map(pts2),flatP=P=>new THREE.ShapeGeometry(new THREE.Shape(P.map(p=>new THREE.Vector2(p[0],-p[1])))).rotateX(-Math.PI/2);
 for(const h of houses)hgAdd(h.x,h.z,h.sx,h.sz,h.ry);
