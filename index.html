@@ -1506,7 +1506,7 @@ cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const n=[e.client
 const zoom=k=>setA(Math.pow(Math.max(.4,dist(st.a))*k/1150,1/2.4)-(k<1&&st.a<.05?.02:0));
 cv.onpointerup=cv.onpointercancel=e=>{pts.delete(e.pointerId);if(e.type==='pointerup'&&tap&&performance.now()-tap[2]<300){const now=performance.now();if(now-lastTap<360&&!ground()){const h=hitG(e.clientX,e.clientY);if(h){const[x,z]=block(h.x,h.z);to({x,z,a:st.a>.45?.27:0})}lastTap=0}else lastTap=now}};
 cv.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0014))};cv.oncontextmenu=e=>e.preventDefault();
-addEventListener('keydown',e=>{if(dst.on){if(e.key==='Escape')leaveDar();if(e.key==='ArrowLeft')dst.yaw=clamp(dst.yaw-.1,-1.1,1.1);if(e.key==='ArrowRight')dst.yaw=clamp(dst.yaw+.1,-1.1,1.1);return}if(e.key==='Escape')shut();if(e.target!==cv&&e.target!==document.body)return;keys[e.key.toLowerCase()]=1;if(e.key==='+'||e.key==='=')setA(st.a+.04);if(e.key==='-')setA(st.a-.04)});addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+addEventListener('keydown',e=>{if(dst.on){if(e.key==='ArrowLeft')dst.yaw=clamp(dst.yaw-.1,-1.1,1.1);if(e.key==='ArrowRight')dst.yaw=clamp(dst.yaw+.1,-1.1,1.1);return}if(e.target!==cv&&e.target!==document.body)return;keys[e.key.toLowerCase()]=1;if(e.key==='+'||e.key==='=')setA(st.a+.04);if(e.key==='-')setA(st.a-.04)});addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
 // ---------- sound: tanpura drone, wind, birds, temple bell, all synthesised
 let ac=null,mg=null,on=false;const mt=(f,t,d,v,ty='sine')=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(mg);o.start(t);o.stop(t+d);return o};
 function bell(){if(on)[1,2.01,2.74,4.1].forEach((k,i)=>mt(523*k,ac.currentTime+.02,3.2/(i*.6+1),.07/(i+1)))}
@@ -2049,6 +2049,33 @@ const HPL=h=>PLACES.find(p=>p.id===h.p);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hear]');if(b)hear(b.dataset.hear);const m=e.target.closest&&e.target.closest('[data-hmore]');if(m){m.previousElementSibling.hidden=false;m.remove()}});
 function hlist(){endTale();open=null;const G=[];for(const h of HEAR){let g=G.find(g=>g[0]===h.w);g||G.push(g=[h.w,[]]);g[1].push(h)}sheet('In his own voice','Deena Bandhu Prabhu tells the stories',G.map(([w,L])=>`<details class="hg"${hcl&&L.includes(hcl)?' open':''}><summary class="row"><span>${w}<small>${L[0].t}${L.length>1?` and ${L.length-1} more`:''}</small></span></summary>${L.map(hrow).join('')}</details>`).join('')+'<button class="row" id="vl"><span>Watch him on YouTube<small>'+VIDS.reduce((a,g)=>a+g.v.length,0)+' talks and walks, sorted by pastime</small></span></button>');$('vl').onclick=vlist;hstate()}
 function vlist(){endTale();open=null;sheet('On YouTube','Deena Bandhu Prabhu, by pastime',VIDS.map(g=>`<h3 class="rh">${g.n}</h3>`+g.v.map(vrow).join('')).join('')+'<p class="src">Sorted by title. These open YouTube.</p>')}
+// ---------- The phone's back button (and Escape) closes the topmost open thing, one step at a time.
+// The browser history holds one entry for each open thing, so back always has exactly that many steps to take.
+{const BV=[],on1=()=>$('sheet').classList.contains('on'),bar=()=>!$('hbar').hidden,large=()=>bar()&&$('hbar').classList.contains('big'),walking=()=>walk||fly&&fly.then,q=s=>[...$('body').querySelectorAll(s)];
+ let cx=null,back=0;
+ // which boxes led to the one on screen. Each is {k:kind, key, re:open it again, sv:where the reader was}
+ const mark=()=>{const t=BV[BV.length-1];if(t&&!back)t.sv={y:$('body').scrollTop,d:q('details').map(e=>e.open),m:!q('[data-hmore]').length,c:$('body').onclick,v:{...(fly?fly.e:st)}}};
+ const enter=(k,key,re)=>{if(k==='list'||k==='tales')BV.length=0;let i=BV.findIndex(v=>v.key===key);if(i<0)i=BV.length&&BV[BV.length-1].k===k?BV.length-1:BV.length;const o=BV[i];BV.length=i;BV.push({k,key,re,sv:back&&o?o.sv:null})};
+ const via=(k,f,key,re)=>(...a)=>{if(cx)return f(...a);mark();cx=[k,k+(key?':'+key(a):''),re===undefined?()=>f(...a):re&&(()=>re(a))];try{return f(...a)}finally{cx=null}};
+ const sh0=sheet,dar0=darshan,show0=show;
+ sheet=(...a)=>{if(!cx)mark();const c=cx||[a[0],a[0],null];sh0(...a);enter(c[0],c[1],c[2]||(()=>sh0(...a)))};
+ show=via('place',show0,a=>a[0].id,a=>show0(a[0],''));tell=via('tell',tell,a=>a[0].id);steps=via('tell',steps,a=>a[0].id);hlist=via('hear',hlist);vlist=via('tube',vlist);
+ darshan=p=>{if(!DAR[p.id])return;if(!back)mark();dar0(p);enter('dar','dar:'+p.id,()=>dar0(p))};
+ for(const i of['list','tales'])$(i).onclick=via(i,$(i).onclick);$('hr').onclick=via('read',$('hr').onclick,()=>hcl&&hcl.id,null);
+ const pop=()=>{const t=BV.pop(),p=BV[BV.length-1];if(!p){leaveDar(1);return shut()}if(t.k==='dar')return leaveDar();
+  back=1;cx=[p.k,p.key,p.re];const s=p.sv;try{endTale();open=null;p.re();if(s&&p.k!=='dar'){if(s.c)$('body').onclick=s.c;q('details').forEach((e,i)=>e.open=!!s.d[i]);const m=q('[data-hmore]')[0];if(m&&s.m)m.click();$('body').scrollTop=s.y;if(p.k==='place'&&t.k==='tell')to(s.v)}}finally{back=0;cx=null}};
+ const depth=()=>{if(!on1()&&!dst.on)BV.length=0;return BV.length+(bar()?1:0)+(large()?1:0)+(walking()?1:0)};
+ // boxes first, then the recording, then the walk, so a recording plays on until its own bar is closed
+ const close1=()=>{if(large())$('hf').onclick();else if(BV.length)pop();else if(bar())hstop();else if(walk){walk=null;ui()}else if(fly)fly.then=null};
+ // inside another page the history belongs to that page too, so leave it alone there
+ let off=self!==top,at=0,busy=0,cw=null;const now=()=>{try{return history.state&&history.state.bk||0}catch(e){off=true;return 0}};
+ const sync=()=>{const d=depth();if(off){if(self.CloseWatcher)try{if(d&&!cw){cw=new CloseWatcher();cw.onclose=()=>{cw=null;if(depth())close1();sync()}}else if(!d&&cw){const w=cw;cw=null;w.onclose=null;w.destroy()}}catch(e){}return}
+  if(busy)return;try{while(at<d)history.pushState({bk:at+1},''),at++;if(at>d){busy=setTimeout(()=>{busy=0;at=now()},900);history.go(d-at)}}catch(e){off=true}};
+ addEventListener('popstate',()=>{if(off)return;at=now();if(busy){clearTimeout(busy);busy=0}else for(let d=depth();d>at;){close1();const n=depth();if(n>=d)break;d=n}sync()});
+ addEventListener('pageshow',e=>{if(e.persisted&&!off){clearTimeout(busy);busy=0;at=now();sync()}});
+ addEventListener('click',()=>setTimeout(sync));setInterval(sync,250);
+ addEventListener('keydown',e=>{if(e.key==='Escape'&&depth()){e.preventDefault();close1();sync()}});
+ if(!off)at=now();sync()}
 // ---------- His mouth follows the recording. The shapes were worked out from the sound itself with Rhubarb Lip Sync (MIT licence).
 const VIS9='XABCDEFGH',LQ=[1,2,3,4,5,6,8,12,30],LA='#$%&()*+,-./0123456789:;=?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[]^_abcdefghijklmnopqrstuvwxyz{|}~',TK=(()=>{
  const {MO,TU,lm,copy}=GUIDE.userData.talk,q=(W,U,L,s,t,b,g,P,h,J)=>({W,U,L,s,t,b,g,P,h,J});
