@@ -1,6 +1,6 @@
 ---
 name: braj-3d
-description: How to build, map, light, speed up and test the Braj in 3D app (one three.js index.html of Govardhan, Barsana and Vrindavan). Use this skill for any change to the app, and before writing three.js code for it - adding or fixing a temple, kund, lake, street or landmark, tracing a place from a real map, satellite view or drone picture, fixing walking, stutter, controls or collisions, making it look better or run faster on phones, or testing and publishing a new version - even when the request only says something like "this place looks wrong" or "walking feels jumpy". Also useful for other single-file three.js worlds that people walk around on a phone.
+description: How to build, map, light, speed up and test the Braj in 3D app (one three.js index.html of Govardhan, Barsana, Nandagram and Vrindavan). Use this skill for any change to the app, and before writing three.js code for it - adding or fixing a temple, kund, lake, street, landmark, altar, town, road or acted story, tracing a place from a real map, satellite view or drone picture, fixing walking, stutter, controls or collisions, making it look better or run faster on phones, or testing and publishing a new version - even when the request only says something like "this place looks wrong" or "walking feels jumpy". Also useful for other single-file three.js worlds that people walk around on a phone.
 ---
 
 # Braj in 3D
@@ -15,6 +15,7 @@ Every technique here was tried in this app, measured, and kept because it worked
 |---|---|
 | A place is wrong, missing, or should match the real one | `references/maps.md` |
 | Walking, stutter, controls, collisions, camera | `references/movement.md` |
+| A new town, a road or ride between towns, an altar, an acted story | `references/towns.md` |
 | Slow, hot phone, too many triangles | `references/speed.md` |
 | Trees, ground, houses, light, the first view of a place | `references/looks.md` |
 | Finding things in the file, editing it, publishing | `references/app.md` |
@@ -23,7 +24,7 @@ Every technique here was tried in this app, measured, and kept because it worked
 ## How to work
 
 1. **Look before you change.** Take a picture of the place from the ground and from above with `scripts/app.js`. Compare with real photos and the real map, not with memory.
-2. **Make the change with an exact-once replacement** (see `app.md`). The file is about 2.7 MB with very long lines, so never print it whole and never edit it by hand from line numbers.
+2. **Make the change with an exact-once replacement** (see `app.md`). The file is about 3 MB with very long lines, so never print it whole and never edit it by hand from line numbers.
 3. **Look again, from where a pilgrim stands.** Most mistakes found so far (steps buried in the bank, a sign in front of the water, walls you could squeeze through) were invisible in the numbers and obvious in a picture.
 4. **Measure what you claim.** `lap` for walking, `load` for drawing, `walkable` for blocked ground.
 5. **Run only the tests the change can break**, on a file that will not change again.
@@ -44,6 +45,8 @@ node scripts/app.js parts shriji                             # what those triang
 node scripts/opening.js time old.html new.html               # how long the page takes to open, and memory
 node scripts/app.js free 0/3                                 # places you cannot walk away from (then 1/3, 2/3)
 node scripts/sound.js loop.mp3:44.65                         # does a loop decode, start on its mark and last long enough
+node scripts/town.js index.html pics 8881 nan time reach      # a town that is built later: slow steps, and whether you can get about
+node scripts/scene.js index.html pics 8882 kbcows:0:2,9      # stills of an acted story: id, part, seconds
 node scripts/app.js camera                                   # places where you arrive with the camera squeezed
 ```
 

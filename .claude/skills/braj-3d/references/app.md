@@ -7,7 +7,7 @@ Styles, then the page, then one `<script>` whose code all sits inside a function
 - `LM` all landmarks by id. Each has `s` (where you stand), `c` (what you look at), `reg` (`bar`, `vri` or none for Govardhan).
 - `KU` the kunds of Govardhan, with centre `c`, radius `r`, water outline `p`.
 - `Bat` collects many small shapes into one mesh: `b.box(colour,x,y,z,w,h,d,turn)` stands on `y`; `b.cyl`, `b.add(geometry,...)` are centred; `b.at(x,z,turn,scale,y)` moves the origin; `b.quad` takes world points; `b.mesh(material)` ends it.
-- `RGN.bar`, `RGN.vri` the groups of the two other towns.
+- `RGN.bar`, `RGN.vri`, `RGN.nan` the groups of the other towns. `RGN.nan` exists only after somebody has gone there.
 - `// ---------- frame` marks the start of the frame loop. Tests hook in just before it.
 
 Units: 1 unit is 10 m. People are about 1.7 units tall, far larger than life, so Govardhan's lakes are drawn about twice their size and the two towns 2.5 times. Keep shape, angle, sides and neighbours true. Do not "correct" the enlargement.
