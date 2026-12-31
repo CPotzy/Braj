@@ -45,3 +45,13 @@ Test the spot where the camera will really be, including its step to one side, n
 - Do not start a new visitor against the water or facing a wall. The first push of the stick must walk. Start 5 units back.
 - Do not let two helpers speak at once. A question that waited for "no hint on screen" slipped into the gap between two hints. Wait for a second of real quiet.
 - Legs must keep time with the ground. Tie the step rate to real speed, not to the stick.
+- **An arrival spot inside something.** Keshi Ghat's arrival spot is a boat on the river, which the walking rule treats as water, so nobody could leave it, for months. Any exception in the walking rules needs a way out. `app.js free` tries every place.
+
+## 9. Somebody who walks with a party (Deena Bandhu Prabhu in front of the harinam)
+- Give him a short list of spots, as distance and angle from the way the party is heading, best first. Keep the last spot while it is free and only choose again after a second or so; choosing afresh every frame makes him dart from side to side.
+- When no spot is free (stairs, narrow lanes) put him back on the trail the visitor has just walked: it is always walkable.
+- Move him elsewhere only while he is off the screen.
+- Keep out of the middle of the picture: a leader straight ahead hides the way. About 0.15 of a radian to the side, 3.3 units ahead, reads as "in front".
+- When everybody stands still he turns round to face them.
+- One figure, one owner per frame. The tour, the party and the close-up all move the same figure: each returns true when it has placed him, and the first one wins. The one that lets go must also put back what it changed (tilt, arm).
+- **Test the end of a mode, not only the middle.** The first version ran perfectly and crashed the moment the harinam stopped, because the goodbye still asked for the beat.

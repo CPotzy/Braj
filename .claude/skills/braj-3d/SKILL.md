@@ -18,7 +18,7 @@ Every technique here was tried in this app, measured, and kept because it worked
 | Slow, hot phone, too many triangles | `references/speed.md` |
 | Trees, ground, houses, light, the first view of a place | `references/looks.md` |
 | Finding things in the file, editing it, publishing | `references/app.md` |
-| Which outside guides were studied, and what was taken from them | `references/sources.md` |
+| Which outside guides were studied, and recordings: checking, crediting, changing speed | `references/sources.md` |
 
 ## How to work
 
@@ -42,6 +42,8 @@ node scripts/app.js lap kusum,sarov                          # jumps, backward s
 node scripts/app.js load kusum,bihari,shriji                 # draw calls and triangles
 node scripts/app.js parts shriji                             # what those triangles are spent on
 node scripts/opening.js time old.html new.html               # how long the page takes to open, and memory
+node scripts/app.js free 0/3                                 # places you cannot walk away from (then 1/3, 2/3)
+node scripts/sound.js loop.mp3:44.65                         # does a loop decode, start on its mark and last long enough
 node scripts/app.js camera                                   # places where you arrive with the camera squeezed
 ```
 

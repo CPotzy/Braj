@@ -28,3 +28,10 @@ For looking at only. Nothing from them is in the app.
 - Maan Mandir lies east to west and is larger than ours, with a white hall and a dome on its terrace, round (-1076, -1657).
 - Rudra Kund has cross-shaped platforms standing in the water.
 - Bhanokhar has open sandy ground on its east side. Most real ponds are a deep green.
+
+## Recordings that change speed (the harinam)
+- Use one singer and one recording. Cut a short passage at a mantra boundary and make one loop for each speed; the app moves between neighbouring loops only at the end of a line, one step at a time.
+- Put a sharp click 0.1 s before the first word in each file. Phones add a little silence at the start of an MP3, and the click tells the app how much.
+- Check every file in a real browser with `scripts/sound.js`: start mark, peak, and that the file is longer than its loop. A file that is a few hundredths too short clicks on every round.
+- Before a recording goes in, find out where it comes from, who holds the rights and on what terms, and tell the owner of the app plainly. The decision is theirs. Credit the singer, the source and the rights holder in Sources.
+- Sound cannot be judged by reading numbers. Say plainly that nobody has listened, if nobody has.

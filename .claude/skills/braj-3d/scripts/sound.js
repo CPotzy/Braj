@@ -1,0 +1,8 @@
+#!/usr/bin/env node
+// Checks loops of music in a real browser.   node sound.js file.mp3[:loop length in seconds] ...
+// For each: length, where the start click is (it should be 0.1 s in), the loudest peak, and whether the file is long enough for its loop.
+// Needs: playwright with Chromium.
+const fs=require('fs'),http=require('http'),{chromium}=require('playwright');const L=process.argv.slice(2).map(a=>{const m=a.match(/^(.*?)(?::([\d.]+))?$/);return{f:m[1],n:+m[2]||0}});if(!L.length){console.log(fs.readFileSync(__filename,'utf8').split('\n').slice(1,4).join('\n'));process.exit(2)}
+(async()=>{const sv=http.createServer((q,r)=>{const e=L[+q.url.slice(1)];r.writeHead(200,{'content-type':e&&q.url!=='/'?'audio/mpeg':'text/html'});r.end(e&&q.url!=='/'?fs.readFileSync(e.f):'')}).listen(0),b=await chromium.launch(),p=await b.newPage();await p.goto('http://localhost:'+sv.address().port+'/');let bad=0;
+ for(const[i,e]of L.entries()){const r=await p.evaluate(async u=>{const d=await new OfflineAudioContext(1,48000,48000).decodeAudioData(await(await fetch(u)).arrayBuffer()),x=d.getChannelData(0),R=d.sampleRate;let k=0,m=0,s=0;while(k<R*.4&&Math.abs(x[k])<=.25)k++;for(const v of x){m=Math.max(m,Math.abs(v));s+=v*v}return{d:d.duration,c:k<R*.4?k/R:null,m,l:10*Math.log10(s/x.length)}},'/'+String(i).padStart(2,'0'));const end=e.n?(r.c===null?0:r.c-.1)+.5+e.n:0,no=e.n&&r.d<end;if(no||r.m>.99)bad=1;console.log(`${e.f}: ${r.d.toFixed(2)} s, start click ${r.c===null?'none':r.c.toFixed(4)+' s'}, peak ${r.m.toFixed(2)}, loudness ${r.l.toFixed(1)} dB${e.n?no?', TOO SHORT for its loop':', long enough for its loop':''}`)}
+ await b.close();sv.close();process.exit(bad)})().catch(e=>{console.log(e.message);process.exit(1)});
