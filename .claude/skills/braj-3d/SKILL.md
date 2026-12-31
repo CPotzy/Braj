@@ -30,7 +30,7 @@ Every technique here was tried in this app, measured, and kept because it worked
 
 ## Tools
 
-`scripts/app.js` drives the page in a headless phone-sized browser. `scripts/maps.py` fetches and compares real map shapes. `scripts/floors.js` measures where people can stand after a place was reshaped. Each explains itself at the top of the file.
+`scripts/app.js` drives the page in a headless phone-sized browser. `scripts/maps.py` fetches and compares real map shapes. `scripts/stills.py` lays out preview pictures of drone films, to see how a real place looks. `scripts/floors.js` measures where people can stand after a place was reshaped. Each explains itself at the top of the file.
 
 ```
 npm pack three@0.147.0 && tar xf three-0.147.0.tgz          # once, outside the repo
@@ -40,6 +40,8 @@ node scripts/app.js view kusum kusum:200:60:25 --out pics    # as a pilgrim sees
 node scripts/app.js walkable shyam --out pics                # blocked ground in red
 node scripts/app.js lap kusum,sarov                          # jumps, backward steps, stalls
 node scripts/app.js load kusum,bihari,shriji                 # draw calls and triangles
+node scripts/app.js parts shriji                             # what those triangles are spent on
+node scripts/opening.js time old.html new.html               # how long the page takes to open, and memory
 node scripts/app.js camera                                   # places where you arrive with the camera squeezed
 ```
 

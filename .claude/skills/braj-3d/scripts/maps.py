@@ -2,8 +2,11 @@
 """Real map shapes (Overture Maps) for the three areas of the app.
   python3 -I maps.py fetch   DIR                          buildings, water, roads, places and land use into DIR/<area>_<kind>.json
   python3 -I maps.py outline DIR bar --name "Prem Sarovar"      outlines in app units, as offsets from their centre
-  python3 -I maps.py outline DIR gov --near -269,227 --within 12 --kind water,bld
+  python3 -I maps.py outline DIR gov --near=-269,227 --within 12 --kind water,bld
   python3 -I maps.py compare DIR SHOTS out.jpg kusum,sarov      app from above (app.js top) beside the map, real water in red
+  python3 -I maps.py sat     TILES SHOTS out.jpg shriji,kirti    app from above beside the satellite picture (--wide 2 shows twice the ground)
+  python3 -I maps.py sat     TILES SHOTS out.jpg --at bar,-890,-1765,60       satellite picture alone: area, x, z, half width in app units
+Satellite pictures (Esri World Imagery, about half a metre a dot) are for looking only: never put them in the app or the repo.
 Needs: pyarrow shapely pillow. Downloaded data is only ever read (run with -I, from another folder).
 Credit the data: Overture Maps Foundation, OpenStreetMap contributors (ODbL), Google Open Buildings, Microsoft."""
 import sys, os, json, math, argparse
@@ -89,8 +92,48 @@ def compare(a):
     for n, (A, B) in enumerate(out): x, y = n % c * (2 * N + 8), n // c * (N + 4); W.paste(A, (x, y)); W.paste(B, (x + N + 2, y))
     W.save(a.out, quality=86); print(a.out, W.size)
 
+def lonlat(area, x, z):
+    cx, cz, k = AREAS[area][1]; return (cx + (x - cx) / k) / 9870 + 77.463, 27.488 - (cz + (z - cz) / k) / 11080
+
+def tile(d, z, x, y):
+    import urllib.request, time
+    from PIL import Image
+    p = f'{d}/{z}_{x}_{y}.jpg'
+    if not os.path.exists(p):
+        u = f'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+        open(p, 'wb').write(urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'map-check'}), timeout=25).read()); time.sleep(.05)
+    return Image.open(p).convert('RGB')
+
+def ground(d, area, cx, cz, h, N, z=18):
+    """satellite picture of a square of the app, N dots wide, north up"""
+    from PIL import Image
+    n = 2 ** z * 256
+    def px(X, Z): lo, la = lonlat(area, X, Z); return (lo + 180) / 360 * n, (1 - math.asinh(math.tan(math.radians(la))) / math.pi) / 2 * n
+    (x0, y0), (x1, y1) = px(cx - h, cz - h), px(cx + h, cz + h); tx, ty = int(x0 // 256), int(y0 // 256)
+    M = Image.new('RGB', ((int(x1 // 256) - tx + 1) * 256, (int(y1 // 256) - ty + 1) * 256))
+    for i in range(M.width // 256):
+        for j in range(M.height // 256): M.paste(tile(d, z, tx + i, ty + j), (i * 256, j * 256))
+    return M.resize((N, N), Image.LANCZOS, box=(x0 - tx * 256, y0 - ty * 256, x1 - tx * 256, y1 - ty * 256))
+
+def sat(a):
+    from PIL import Image, ImageDraw, ImageFont
+    os.makedirs(a.tiles, exist_ok=True); font = ImageFont.load_default(14); N = a.dots; out = []
+    def label(I, t): d = ImageDraw.Draw(I); d.rectangle((0, 0, 9 + 7.4 * len(t), 20), fill='white'); d.text((4, 2), t, fill='black', font=font); return I
+    if a.at:
+        ar, x, z, h = a.at.split(','); h = float(h); out = [(label(ground(a.tiles, ar, float(x), float(z), h, N), f'{x},{z}: {20 * h / AREAS[ar][1][2]:.0f} m wide'),)]
+    else:
+        M = {m['id']: m for m in json.load(open(a.shots + '/meta.json'))}
+        for i in a.ids.split(','):
+            m = M[i]; h = m['h'] * a.wide
+            out.append((label(Image.open(f'{a.shots}/{i}.jpg').convert('RGB').resize((N, N)), f'{i}: ours'), label(ground(a.tiles, m['reg'], m['cx'], m['cz'], h, N), f"real, {20 * h / AREAS[m['reg']][1][2]:.0f} m wide")))
+    k = len(out[0]); c = min(2 if k > 1 else 3, len(out)); W = Image.new('RGB', (c * (k * (N + 2) + 6), -(-len(out) // c) * (N + 4)))
+    for n, r in enumerate(out):
+        for j, I in enumerate(r): W.paste(I, (n % c * (k * (N + 2) + 6) + j * (N + 2), n // c * (N + 4)))
+    W.save(a.out, quality=88); print(a.out, W.size)
+
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); s = p.add_subparsers(dest='cmd', required=True)
 q = s.add_parser('fetch'); q.add_argument('dir')
 q = s.add_parser('outline'); q.add_argument('dir'); q.add_argument('area', choices=AREAS); q.add_argument('--name'); q.add_argument('--near'); q.add_argument('--within', type=float, default=10); q.add_argument('--kind', default='water,bld'); q.add_argument('--tidy', type=float, default=.35)
 q = s.add_parser('compare'); q.add_argument('dir'); q.add_argument('shots'); q.add_argument('out'); q.add_argument('ids')
-a = p.parse_args(); fetch(a.dir) if a.cmd == 'fetch' else outline(a) if a.cmd == 'outline' else compare(a)
+q = s.add_parser('sat'); q.add_argument('tiles'); q.add_argument('shots'); q.add_argument('out'); q.add_argument('ids', nargs='?'); q.add_argument('--wide', type=float, default=1); q.add_argument('--at'); q.add_argument('--dots', type=int, default=520)
+a = p.parse_args(); dict(fetch=lambda a: fetch(a.dir), outline=outline, compare=compare, sat=sat)[a.cmd](a)
