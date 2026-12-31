@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Real map shapes (Overture Maps) for the three areas of the app.
-  python3 -I maps.py fetch   DIR                          buildings, water, roads, places and land use into DIR/<area>_<kind>.json
+  python3 -I maps.py fetch   DIR [nan,mat [bld,roads]]     buildings, water, roads, places and land use into DIR/<area>_<kind>.json (all areas, or only those named)
   python3 -I maps.py outline DIR bar --name "Prem Sarovar"      outlines in app units, as offsets from their centre
   python3 -I maps.py outline DIR gov --near=-269,227 --within 12 --kind water,bld
   python3 -I maps.py compare DIR SHOTS out.jpg kusum,sarov      app from above (app.js top) beside the map, real water in red
@@ -16,7 +16,11 @@ KINDS = dict(bld='theme=buildings/type=building', water='theme=base/type=water',
 #            west   east   south  north                centre and enlargement in the app
 AREAS = dict(gov=((77.415, 77.515, 27.455, 27.550), (0, 0, 1)),
              bar=((77.350, 77.405, 27.625, 27.675), (-890, -1765, 2.5)),
-             vri=((77.640, 77.730, 27.545, 27.610), (2255, -985, 2.5)))
+             vri=((77.640, 77.730, 27.545, 27.610), (2255, -985, 2.5)),
+             nan=((77.365, 77.445, 27.695, 27.745), (-767, -2476, 2.5)),
+             gok=((77.690, 77.775, 27.405, 27.485), (2533, 536, 2.5)),
+             mat=((77.655, 77.705, 27.485, 27.530), (2120, -185, 2.5)),
+             braj=((77.360, 77.780, 27.400, 27.750), (0, 0, 1)))    # the roads and the river between the towns
 
 def app(area, lon, lat):
     """longitude, latitude -> app x, z. One unit is 10 m; Barsana and Vrindavan are drawn 2.5 times larger about their own centre."""
@@ -24,7 +28,7 @@ def app(area, lon, lat):
     cx, cz, k = AREAS[area][1]
     return cx + (x - cx) * k, cz + (z - cz) * k
 
-def fetch(d):
+def fetch(d, areas='', kinds=''):
     import pyarrow.dataset as ds, pyarrow.compute as pc, pyarrow.fs as fs, shapely
     kw = {}
     if os.environ.get('HTTPS_PROXY'): kw['proxy_options'] = os.environ['HTTPS_PROXY']
@@ -32,9 +36,11 @@ def fetch(d):
     s3 = fs.S3FileSystem(anonymous=True, region='us-west-2', connect_timeout=20, request_timeout=60, **kw)
     os.makedirs(d, exist_ok=True); f = pc.field
     for kind, path in KINDS.items():
+        if kinds and kind not in kinds.split(','): continue
         t = ds.dataset(f'overturemaps-us-west-2/release/{RELEASE}/{path}', filesystem=s3, format='parquet')
         cols = [c for c in ('names', 'class', 'subtype', 'categories', 'height', 'num_floors', 'geometry') if c in t.schema.names]
         for area, ((w, e, s, n), _) in AREAS.items():
+            if areas and area not in areas.split(',') or area == 'braj' and kind not in ('roads', 'water'): continue
             hit = (f('bbox', 'xmin') < e) & (f('bbox', 'xmax') > w) & (f('bbox', 'ymin') < n) & (f('bbox', 'ymax') > s)
             rows = t.to_table(filter=hit, columns=cols).to_pylist()
             for r in rows: r['g'] = json.loads(shapely.to_geojson(shapely.from_wkb(r.pop('geometry'))))
@@ -132,8 +138,8 @@ def sat(a):
     W.save(a.out, quality=88); print(a.out, W.size)
 
 p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter); s = p.add_subparsers(dest='cmd', required=True)
-q = s.add_parser('fetch'); q.add_argument('dir')
+q = s.add_parser('fetch'); q.add_argument('dir'); q.add_argument('areas', nargs='?', default=''); q.add_argument('kinds', nargs='?', default='')
 q = s.add_parser('outline'); q.add_argument('dir'); q.add_argument('area', choices=AREAS); q.add_argument('--name'); q.add_argument('--near'); q.add_argument('--within', type=float, default=10); q.add_argument('--kind', default='water,bld'); q.add_argument('--tidy', type=float, default=.35)
 q = s.add_parser('compare'); q.add_argument('dir'); q.add_argument('shots'); q.add_argument('out'); q.add_argument('ids')
 q = s.add_parser('sat'); q.add_argument('tiles'); q.add_argument('shots'); q.add_argument('out'); q.add_argument('ids', nargs='?'); q.add_argument('--wide', type=float, default=1); q.add_argument('--at'); q.add_argument('--dots', type=int, default=520)
-a = p.parse_args(); dict(fetch=lambda a: fetch(a.dir), outline=outline, compare=compare, sat=sat)[a.cmd](a)
+a = p.parse_args(); dict(fetch=lambda a: fetch(a.dir, a.areas, a.kinds), outline=outline, compare=compare, sat=sat)[a.cmd](a)
