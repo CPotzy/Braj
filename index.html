@@ -474,7 +474,7 @@ class Bat{constructor(){this.p=[];this.n=[];this.c=[];this.m=new THREE.Matrix4()
  cyl(col,x,y,z,r,h,r2=r){return this.add(r2===r?CYL:CON(r2/r),col,x,y+h/2,z,r,h,r)}
  quad(a,b,c,d,col){for(const v of[a,b,c,a,c,d]){this.p.push(...v)}const n=V(...b).sub(V(...a)).cross(V(...c).sub(V(...a))).normalize();for(let i=0;i<6;i++){this.n.push(n.x,n.y,n.z);this.c.push(col.r,col.g,col.b)}return this}
  geo(){const g=new THREE.BufferGeometry();for(const[k,a]of[['position',this.p],['normal',this.n],['color',this.c]])g.setAttribute(k,new THREE.Float32BufferAttribute(a,3));return g}
- mesh(m=stone,sh=true){const o=new THREE.Mesh(this.geo(),m);o.castShadow=o.receiveShadow=sh;return o}}
+ mesh(m=stone,sh=true){const o=new THREE.Mesh(this.geo(),m);this.p=[];this.n=[];this.c=[];o.castShadow=o.receiveShadow=sh;return o}}
 const BOX=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(1,1,1,10),cc={},CON=k=>cc[k=+k.toFixed(2)]||(cc[k]=new THREE.CylinderGeometry(k,1,1,12));
 // ---------- the dhoti: the middle of the cloth at the back, one end wrapped round each leg, the front end folded and hanging, the other passed between the legs and tucked in behind
 const DHOTI=(()=>{
@@ -5586,7 +5586,7 @@ const RIDE=(()=>{
  const guide=()=>{if(S.on==='ri')return true;if(!S.dbp)return false;const q=VE.ri;if(!q.pk||TOUR.here&&!hcl){S.dbp=0;sitG(0);return false}GUIDE.visible=q.g.visible;return true};
  return{S,ROAD,ST,get on(){return S.on},get fov(){return S.fov},get car(){return CAR},mv,cam:cam2,step,guide,sit:()=>!!S.on,off,act,menu,plan,at,near2,scenery,start,go:rickshaw,scooter,VE,chunks:CH2}})();
 // ---------- new versions: an installed app is woken, not reloaded, so it has to look for itself
-const BUILD=+'1798743570',UPD=(()=>{let nw=0,last=0,ses=0,busy=0;const web=location.protocol.startsWith('http')&&self===top,day=t=>new Date(t*1e3).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
+const BUILD=+'1798744523',UPD=(()=>{let nw=0,last=0,ses=0,busy=0;const web=location.protocol.startsWith('http')&&self===top,day=t=>new Date(t*1e3).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'});
  const look=async()=>{last=Date.now();const r=await fetch('version.json?'+last,{cache:'no-store'});if(!r.ok)throw 0;const v=+(await r.json()).v;nw=v>BUILD?v:0;return nw};
  const show=v=>{$('upd').hidden=!v;document.body.classList.toggle('up',!!v)};
  const bar=()=>{if(!nw||ses===nw||busy)return;if(dst.on||$('sheet').classList.contains('on')||!$('game').hidden||!$('hbar').hidden||!$('inst').hidden||fly||$('note').classList.contains('on')||document.hidden)return void setTimeout(bar,6000);show(1)};
