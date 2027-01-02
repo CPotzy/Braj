@@ -5,11 +5,7 @@ Everything goes to the branch `better-games-and-music`. `main` is the live site 
 
 ## Doing now
 
-- [ ] **Monkey corners.** At the moment a monkey comes, takes your glasses and is gone before anybody can press the button.
-   - A few places where many monkeys live, so you can see them sitting there before you walk in.
-   - A warning when you walk in: be careful, the monkeys here steal glasses.
-   - A game: throw a Frooti so that it lands by the monkey and gets his attention. Before he reaches you, or to get your glasses back.
-   - Nobody loses glasses outside a monkey corner.
+- [ ] Getting everything on this branch ready to go live.
 
 ## Next
 
@@ -33,6 +29,7 @@ Everything goes to the branch `better-games-and-music`. `main` is the live site 
 
 ## Done on this branch
 
+- [x] Monkey corners: eleven places with a whole troop and a painted sign, a warning when you walk in, a Frooti to throw, and no theft anywhere else. Keshi Ghat gets its monkeys when it gets its steps.
 - [x] New background music, feast, cow and harinam games, garland rides, clues for hidden things
 - [x] Dandavats, horn while driving, swimming and water on the head, better bell and conch
 - [x] Markers at eye level, clearer story buttons, longer stories
