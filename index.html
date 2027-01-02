@@ -547,6 +547,37 @@ HIL=`{float pt=smoothstep(.46,.68,tn(vWp.xz*.31+11.)*.6+tn(vWp.xz*1.3+vWp.y)*.4)
  float cr=smoothstep(.02,.24,b2-b1);vec3 rk=mix(vec3(.4,.24,.16),vec3(.5,.36,.27),id)*(.72+.5*id);diffuseColor.rgb=mix(diffuseColor.rgb,rk*mix(.6,1.06,cr)*(.8+.4*g2),pt*nf*.7);
  float gs=smoothstep(.46,.64,tn(vWp.xz*.9+vWp.y*.7+40.)*.6+tn(vWp.xz*4.3+9.)*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.23,.07)*(.6+.9*tn(vWp.xz*13.)),gs*(1.-pt*cr*.8)*.7);
  Hb+=f1*(pt*(cr*.12+id*.1*cr)+tn(vWp.xz*3.+vWp.y*3.)*.07+tn(vWp.xz*8.+vWp.y*7.)*.04);}`;
+// ---------- the air out of doors, shared by every surface. Put into three.js's own shader parts before any material is made,
+// so houses, leaves, people and ground all get the same haze, the same cloud shadow and the same colours. Temples have no fog and stay as they are.
+const AIR={s:{x:0,y:1,z:0,w:0},l:{x:1,y:1,z:1},c:{x:.42,y:0},
+ // value noise from the small shared picture; cover of the clouds over a place on the ground; the last touch on a colour
+ N:`float skn(vec2 p){vec2 i=floor(p),f=p-i;return texture2D(skN,(i+f*f*(3.-2.*f)+.5)/128.).r;}`,
+ G:`vec3 skG(vec3 c){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.95);c=mix(c,c*c*(3.-2.*c),.26);return c+mix(vec3(-.014,.003,.014),vec3(.016,.006,-.016),smoothstep(.12,.8,l));}`,
+ // h: how much air lies between the eye and a place (v: from the eye to it), thinner higher up
+ H:`float skH(vec3 v,float D,float n,float f){float hy=v.y,e0=exp(-cameraPosition.y/38.),a=abs(hy)>.5?38.*(e0-exp(-(cameraPosition.y+hy)/38.))/hy:e0;return 1.-(1.-smoothstep(n,f,D))*exp(-.00135*a*D);}
+ vec3 skA(vec3 hor,float h,float s){return hor*mix(vec3(.66,.84,1.04),vec3(1.),smoothstep(0.,.75,h))+skL*(pow(s,24.)*.22+pow(s,5.)*.12);}`};
+{const X=THREE.ShaderChunk,t=nzB.value;t.clone=()=>t;
+ for(const k in THREE.ShaderLib){const u=THREE.ShaderLib[k].uniforms;if(u&&u.fogColor)Object.assign(u,{skN:{value:t},skS:{value:AIR.s},skL:{value:AIR.l},skK:{value:AIR.c}})}
+ X.fog_pars_vertex='#ifdef USE_FOG\nvarying vec3 vHz;\n#endif';X.fog_vertex='#ifdef USE_FOG\nvHz=mvPosition.xyz;\n#endif';
+ X.fog_pars_fragment=`#ifdef USE_FOG
+uniform vec3 fogColor;varying vec3 vHz;uniform float fogNear;uniform float fogFar;uniform sampler2D skN;uniform vec4 skS;uniform vec3 skL;uniform vec2 skK;
+${AIR.N}${AIR.G}${AIR.H}
+float skC(vec2 p){p=p*.0105+skS.w*vec2(.011,.004);return smoothstep(.5,.66,skn(p)*.58+skn(p*2.3+9.)*.28+skn(p*5.3+3.)*.14);}
+#endif`;
+ X.fog_fragment=`#ifdef USE_FOG
+{float D=length(vHz),h=skH((vec4(vHz,0.)*viewMatrix).xyz,D,fogNear,fogFar);vec3 a=skA(fogColor,h,max(dot(vHz,(viewMatrix*vec4(skS.xyz,0.)).xyz)/D,0.));
+#ifdef TONE_MAPPING
+a=toneMapping(a);
+#endif
+gl_FragColor.rgb=skG(mix(gl_FragColor.rgb,linearToOutputTexel(vec4(a,1.)).rgb,h));}
+#endif`;
+ // a little less light in all, out of doors: pale stone keeps its drawing instead of burning out
+ X.tonemapping_fragment='#ifdef USE_FOG\n#ifdef TONE_MAPPING\ngl_FragColor.rgb*=.8;\n#endif\n#endif\n'+X.tonemapping_fragment;
+ // clouds passing between the sun and the ground
+ X.lights_fragment_begin=X.lights_fragment_begin.replace('IncidentLight directLight;',`IncidentLight directLight;float skD=1.;
+#ifdef USE_FOG
+skD-=skK.x*skC(cameraPosition.xz+(vec4(vHz,0.)*viewMatrix).xz);
+#endif`).replace('getDirectionalLightInfo( directionalLight, geometry, directLight );','getDirectionalLightInfo( directionalLight, geometry, directLight );directLight.color*=skD;');}
 function grain(m,amt=.3,course=0,freq=1,extra=''){if(amt<.14&&!extra&&!course)return grain0(m,amt,course,freq,extra);const bu=amt>=.14&&!m.alphaTest&&(!m.transparent||!!extra);m.extensions={...m.extensions,derivatives:true};m.onBeforeCompile=s=>{s.uniforms.nzB=nzB;
  s.vertexShader='varying vec3 vWp;varying float vNy;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvNy=(modelMatrix*vec4(normal,0.)).y;vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWp=(modelMatrix*wq).xyz;');
  s.fragmentShader='varying vec3 vWp;varying float vNy;\n'+GR+'\n'+TN+(bu?s.fragmentShader.replace('#include <normal_fragment_maps>',BMP):s.fragmentShader).replace('#include <color_fragment>',`#include <color_fragment>
@@ -696,16 +727,21 @@ const inP=(p,x,z)=>{let k=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const
 // painted words, set on a wall
 const sgn=(t,c,a,s,x,y,z,w,h,col,par,n=1,dz=.05)=>{const k=document.createElement('canvas');k.width=512;k.height=Math.max(64,512*h/w|0);const g=k.getContext('2d');let f=k.height*.74;g.textAlign='center';g.textBaseline='middle';const F=()=>g.font=`bold ${f}px "Noto Sans Devanagari","Nirmala UI","Kohinoor Devanagari",FreeSans,sans-serif`;F();while(g.measureText(t).width>490&&f>10){f*=.93;F()}g.fillStyle=col;if(n>1){g.lineWidth=f*.035;g.lineJoin='round';g.strokeStyle=col;g.strokeText(t,256,k.height/2+f*.08)}g.fillText(t,256,k.height/2+f*.08);const m=lam({vertexColors:false,map:new THREE.CanvasTexture(k),alphaTest:.45,side:THREE.DoubleSide},0),B=new THREE.PlaneGeometry(w,h),G=new THREE.Group();const m2=n>1?lam({vertexColors:false,color:'#2c4a24',map:m.map,alphaTest:.45,side:THREE.DoubleSide}):m;if(n>1)m.color.set('#cfe8a0');for(let i=0;i<n;i++){const q=new THREE.Mesh(B,i?m2:m);q.position.z=z-i*dz;q.position.x=x;q.position.y=y;G.add(q)}G.position.set(c[0],0,c[1]);G.rotation.y=a;G.scale.setScalar(s);(par||scene).add(G);return G};
 const inset=(p,o)=>p.map((q,i)=>{const a=p[(i+p.length-1)%p.length],b=p[(i+1)%p.length];const e=(u,v)=>{const l=Math.hypot(v[0]-u[0],v[1]-u[1]);return[-(v[1]-u[1])/l,(v[0]-u[0])/l]},m=e(a,q),n=e(q,b),k=1+m[0]*n[0]+m[1]*n[1];return[q[0]+(m[0]+n[0])/k*o,q[1]+(m[1]+n[1])/k*o]});
-const CAMB=[];const waterU={t:{value:0},sky:{value:C('#fff')},deep:{value:C('#1f5a4c')},sunD:{value:V(0,1,0)},sunC:{value:C('#fff')},fogC:{value:C('#fff')},fog:{value:new THREE.Vector2(100,1500)}};
+const CAMB=[];const waterU={t:{value:0},sky:{value:C('#fff')},deep:{value:C('#1f5a4c')},sunD:{value:V(0,1,0)},sunC:{value:C('#fff')},fogC:{value:C('#fff')},fog:{value:new THREE.Vector2(100,1500)},skN:{value:nzB.value},skL:{value:AIR.l},skR:{value:null},skM:{value:new THREE.Matrix4()},skY:{value:-99},skF:{value:0}};
 const water=new THREE.ShaderMaterial({uniforms:waterU,transparent:true,vertexShader:`varying vec3 w;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;gl_Position=projectionMatrix*viewMatrix*q;}`,
- fragmentShader:`varying vec3 w;uniform float t;uniform vec3 sky,deep,sunD,sunC,fogC;uniform vec2 fog;${GR}
+ fragmentShader:`varying vec3 w;uniform float t;uniform vec3 sky,deep,sunD,sunC,fogC,skL;uniform vec2 fog;uniform sampler2D skN,skR;uniform mat4 skM;uniform float skY,skF;${GR}${AIR.N}${AIR.G}${AIR.H}
  void main(){vec3 e=cameraPosition-w;float D=length(e);e/=D;vec2 p=w.xz;float k=1./(1.+D*.012);
  vec2 g=vec2(gn(p*1.7+t*.5)-gn(p*1.7+vec2(.35,0)+t*.5),gn(p*1.9-t*.4)-gn(p*1.9+vec2(0,.35)-t*.4))*.5*k+vec2(sin(p.x*.9+t),cos(p.y*.8+t*1.2))*.014*k;
- vec3 n=normalize(vec3(g.x,1.,g.y));float f=.04+.8*pow(1.-max(dot(n,e),0.),4.);vec3 c=mix(deep*(.8+.4*gn(p*.15)),sky,f*.85);
- c+=sunC*pow(max(dot(reflect(-e,n),sunD),0.),220.)*1.6;c=mix(c,fogC,smoothstep(fog.x,fog.y,D));
+ float M=abs(w.y-skY)<.07?skF:0.,wd=smoothstep(.35,.7,skn(p*.16+t*vec2(.05,.02)));float rv=w.x>1700.?1.:0.;g*=mix(1.,mix(.1+.3*wd,.55+.45*wd,rv),M);
+ {vec2 q=p*5.5+t*vec2(.5,.32),u=p*15.-t*vec2(.55,.8);g+=(vec2(skn(q)-skn(q+vec2(.6,0.)),skn(q+7.)-skn(q+vec2(7.,7.6)))*.05+vec2(skn(u)-skn(u+vec2(.6,0.)),skn(u+3.)-skn(u+vec2(3.,3.6)))*.045)*mix(.05+.5*wd*wd,.3+.9*wd,rv)/(1.+D*.09);}
+ vec3 n=normalize(vec3(g.x,1.,g.y));float f=.04+.8*pow(1.-max(dot(n,e),0.),4.);vec3 c=mix(deep*(.8+.4*gn(p*.15)),sky,f*.85*(1.-M*.8));
+ c+=sunC*pow(max(dot(reflect(-e,n),sunD),0.),220.)*1.6;c=mix(c,fogC,0.);{float h=skH(w-cameraPosition,D,fog.x,fog.y);c=mix(c,skA(fogC,h,max(dot(-e,sunD),0.)),h);}
  gl_FragColor=vec4(c,mix(.9,.6,f));
  #include <tonemapping_fragment>
  #include <encodings_fragment>
+ gl_FragColor.rgb=skG(gl_FragColor.rgb);
+ if(M>0.){vec4 q=skM*vec4(w,1.);vec2 v=q.xy/q.w*.5+.5,b=normalize(e.xz+1e-4),a=vec2(dot(n.xz,vec2(b.y,-b.x)),dot(n.xz,b));v+=a*vec2(.3,.75)*min(1.,.35+D*.1);
+  float F=.1+.9*pow(1.-max(dot(normalize(vec3(n.x*.5,1.,n.z*.5)),e),0.),3.);gl_FragColor=mix(gl_FragColor,vec4(texture2D(skR,clamp(v,.002,.998)).rgb,1.),F*M);gl_FragColor.a=mix(gl_FragColor.a,1.,M);}
  }`});
 const lamps=[],gh=new Bat();
 // the ponds of Govardhan stand nearly full, and most are green. [water, border, step, step, riser]
@@ -1283,7 +1319,7 @@ scene.add(gh.mesh(wst),bt.mesh(wst));
  for(const[x,w,v]of[[0,3.1,1],[-12.2,3.1,1],[12.2,3.1,1],[-6.1,2.1,0],[6.1,2.1,0],[-18.6,2.1,0],[18.6,2.1,0],[-24.2,2,0],[24.2,2,0]]){const z=6.1,d=2,n=v?3:2;b.box(B,x,0,z,w*1.08,.35,d*1.1);GK.box4(b,x,.35,z,w,d,n,2,2.45,.2,A,2);b.box(IN,x,.35,z-.7,w*.9,2.4,.3);b.box(L,x,2.8,z,w*1.14,.14,d*1.16);b.box(A,x,2.94,z,w*1.04,.36,d*1.04);P.pan(b,x,2.94,z+d*.522,w*1.04,.36,0,'frz',L,2);
   GK.box4(b,x,3.3,z,w,d,n,2,2,.16,L);const y=5.3;if(v){b.box(A,x,y,z,w,.16,d);GK.bang(b,x,y+.1,z,w,d,1.25,Dm,0,.26,5);P.pan(b,x,y+.15,z+d*.535,w*.7,.62,0,'nic',L)}else{GK.eave(b,x,y,z,w,d,.42,.2,L);b.cyl(A,x,y+.18,z,w*.42,.16);D5(x,y+.3,z,w*.43,Dm)}}
  for(let i=0;i<5;i++)b.box(i%2?A:B,0,-.1,7.2+i*.2,50,.42-i*.08,.26);
- const m=b.mesh(wst);scene.add(m);const r=new THREE.Mesh(m.geometry,wst);r.scale.y=-1;r.position.y=-2.9;scene.add(r);r.renderOrder=1;for(let i=-2;i<=2;i++)blk(...KP(-16.6,i*5.9),4.1);
+ const m=b.mesh(wst);scene.add(m);const r=new THREE.Mesh(m.geometry,wst);r.scale.y=-1;r.position.y=-2.9;scene.add(r);r.renderOrder=1;r.userData.mv=1;r.visible=false;scene.userData.fakeK=r;for(let i=-2;i<=2;i++)blk(...KP(-16.6,i*5.9),4.1);
  for(const[o,q]of[[-.115,5.5],[.115,6.5],[-.125,13],[.128,12]]){const p=Np(TT.kusum+o,q);GT.push([p[0],p[1],1.35,0,q>9?0:3])}
  // causeways that run out to flared eight-sided platforms, in pairs along each side; one is left out where Narada rises from the water
  const g=new Bat().at(...kl,ku.ry),W=12,H=14,sw=ku.p.map((q,i)=>i).reduce((a,i)=>ku.p[i][1]-ku.p[i][0]>ku.p[a][1]-ku.p[a][0]?i:a,0),sl=ku.g[sw],OC=(k)=>new THREE.CylinderGeometry(1,k,1,8).rotateY(Math.PI/8),O1=OC(1),O2=OC(.7);
@@ -1399,7 +1435,12 @@ const leafCv=(()=>{const c=document.createElement('canvas');c.width=c.height=256
 leafC=(()=>{const t=new THREE.DataTexture(leafCv,256,256,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;t.anisotropy=2;const m=new THREE.MeshLambertMaterial({vertexColors:true,map:t,alphaTest:.42,side:THREE.DoubleSide});m.extensions={derivatives:true};
  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`if(vUv.x>-.5){vec3 gq=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition)));if(abs(dot(gq,normalize(vViewPosition)))<.16)discard;vec4 tx=texture2D(map,vUv);vec2 d=fwidth(vUv)*256.;tx.a*=1.+.4*clamp(log2(min(d.x,d.y)+.001),0.,3.);diffuseColor*=tx;}`)
   // the light should wrap round the whole crown, so a leaf seen from behind keeps the crown's own shading
-  .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal),geometryNormal=normal;')};return m})();
+  .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal),geometryNormal=normal;')
+  // and light shines through: a crown between you and the sun glows yellow-green
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  #if NUM_DIR_LIGHTS > 0
+  if(vUv.x>-.5){vec3 sl=directionalLights[0].direction;float bk=max(dot(normal,-sl),0.),fw=max(dot(-geometry.viewDir,sl),0.);reflectedLight.directDiffuse+=mix(directLight.color,directionalLights[0].color*skD,.35)*diffuseColor.rgb*vec3(1.,1.12,.45)*(bk*.16+fw*fw*fw*.42)*RECIPROCAL_PI;}
+  #endif`)};return m})();
 // parts: trunk and limbs (picture turned off by a negative place in it), then the sprays
 const TG=[0,1,2].map(kind=>{let s=77+kind*31;const rn=(a=0,b=1)=>{s=s*16807%2147483647;return a+(b-a)*s/2147483647},b=new Bat(),W=C('#fff');
  const limb=(p,q,r0,r1,n)=>{const d=V(q[0]-p[0],q[1]-p[1],q[2]-p[2]),l=d.length(),e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.normalize()));b.add(new THREE.CylinderGeometry(r1,r0,1,n,1,true),bark,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,1,l,1,e.x,e.y,e.z)},
@@ -1629,19 +1670,32 @@ const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32
 const lampM=new THREE.PointsMaterial({map:new THREE.CanvasTexture(dot),size:1.7,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0,fog:false}),lampP=new THREE.Points(lg,lampM);lampP.frustumCulled=false;lampP.visible=false;scene.add(lampP);
 const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.35,0,0,-.35,1.1,.35,-.1,0,0,-.35,0,0,.35,-1.1,.35,-.1],3));const birds=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({color:'#3a2f2a',side:THREE.DoubleSide}),26);birds.frustumCulled=false;scene.add(birds);
 // ---------- sky
-const skyU={top:{value:C('#000')},hor:{value:C('#000')},sunC:waterU.sunC,sunD:waterU.sunD,night:{value:0}};
-const sky=new THREE.Mesh(new THREE.SphereGeometry(7000,32,20),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
- fragmentShader:`varying vec3 d;uniform vec3 top,hor,sunC,sunD;uniform float night;${GR}void main(){vec3 e=normalize(d);float h=max(e.y,0.);vec3 c=mix(hor,top,pow(min(h*1.35,1.),.55));float s=max(dot(e,sunD),0.);c+=sunC*(pow(s,900.)*3.+pow(s,24.)*.22+pow(s,5.)*.09)*(1.-night*.4);
- vec2 q=e.xz/(h+.35)*2.2;float cl=gn(q*1.4)*.5+gn(q*3.1)*.3+gn(q*7.)*.2;c=mix(c,mix(hor,vec3(1.),.35)*(1.-night*.85),smoothstep(.55,.85,cl)*.45*smoothstep(.02,.25,h));
- vec2 g=floor(e.xz/(e.y+.6)*260.);c+=vec3(smoothstep(.5,1.,night)*step(.9975,gh(g))*h*1.4);gl_FragColor=vec4(c,1.);
+const skyU={top:{value:C('#000')},hor:{value:C('#000')},sunC:waterU.sunC,sunD:waterU.sunD,night:{value:0},t:waterU.t,skN:{value:nzB.value}};
+const sky=new THREE.Mesh(new THREE.SphereGeometry(7000,32,20),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}',
+ fragmentShader:`varying vec3 d;uniform vec3 top,hor,sunC,sunD;uniform float night,t;uniform sampler2D skN;
+${AIR.N}${AIR.G}
+float gh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float fb(vec2 p){return skn(p)*.5+skn(p*2.07+7.3)*.25+skn(p*4.3+3.1)*.13+skn(p*8.9+1.7)*.075+skn(p*18.3)*.045;}
+void main(){vec3 e=normalize(d);float h=max(e.y,0.),s=max(dot(e,sunD),0.),day=1.-night;
+ vec3 c=mix(hor,top,pow(min(h*1.3,1.),.5));c+=sunC*(pow(s,1400.)*6.+pow(s,24.)*.22+pow(s,5.)*.12)*(1.-night*.4);
+ vec2 g=floor(e.xz/(e.y+.6)*260.);c+=vec3(smoothstep(.5,1.,night)*step(.9975,gh(g))*h*1.4);
+ // thin high streaks
+ {vec2 q=e.xz/(h+.3);float a=skn(vec2(q.x*1.1+q.y*.5,q.y*3.2-q.x*.9)*2.+t*.002)*.6+skn(vec2(q.x*2.9+q.y*1.2,q.y*9.-q.x*2.4)*2.)*.4;c=mix(c,mix(hor,vec3(1.),.5)*(1.-night*.85),smoothstep(.5,.95,a)*.3*smoothstep(.1,.5,h));}
+ // heaped clouds: lit on the side towards the sun, grey-blue beneath, melting into the haze low down
+ if(h>.005){vec2 q=e.xz/(h+.17)*1.5+t*vec2(.006,.002)+31.;float a=fb(q),m=smoothstep(.5,.6,a);
+  if(m>0.){vec2 L=sunD.xz/(abs(sunD.y)+.55);float b=fb(q+L*.16),b2=fb(q+L*.05);float li=clamp(.62+(a-b)*2.6+(a-b2)*3.2-smoothstep(.56,.85,a)*.3,0.,1.);
+   vec3 w=mix(vec3(dot(sunC,vec3(.3,.59,.11))*1.06),sunC,.42),lit=w*mix(1.05,1.4,pow(s,3.))+top*.14,sh=mix(hor,top,.6)*.6+w*.08;vec3 k=mix(sh,lit,li*li*(3.-2.*li));k+=sunC*pow(s,10.)*(1.-m)*.9;
+   c=mix(c,mix(k,c,night*.72),m*.94*smoothstep(.0,.2,h));}}
+ gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <encodings_fragment>
- }`}));sky.renderOrder=-1;sky.frustumCulled=false;scene.add(sky);
+ gl_FragColor.rgb=skG(gl_FragColor.rgb);
+}`}));sky.renderOrder=-1;sky.frustumCulled=false;scene.add(sky);
 const TIMES=[{n:'Morning',top:'#3d86c6',hor:'#f3dcbc',sun:'#ffd6a0',si:2.65,hs:'#c4dcf6',hg:'#b08560',hi:.74,az:1.15,el:.5,ni:0},{n:'Midday',top:'#3f8bcb',hor:'#d6e3e6',sun:'#fff3dc',si:3,hs:'#cfe5ff',hg:'#b59468',hi:.84,az:.5,el:1.1,ni:0},{n:'Sunset',top:'#5a5a9a',hor:'#ff9a58',sun:'#ff8a3c',si:2.5,hs:'#d9b6d6',hg:'#a8623f',hi:.8,az:-1.75,el:.2,ni:.3},{n:'Night',top:'#0a1536',hor:'#2b3a68',sun:'#a9c2ff',si:.75,hs:'#54699f',hg:'#2c2a36',hi:.62,az:-.7,el:.8,ni:1}],RASN={top:'#0d1c48',hor:'#3d4a80',sun:'#c4d4ff',si:1.25,hs:'#8fa2d8',hg:'#6a5560',hi:1.15,az:-.7,el:.8,ni:1},STORM={top:'#3a4552',hor:'#7f8a92',sun:'#c9d4dc',si:.8,hs:'#a9b8c4',hg:'#6a5c4c',hi:.95,az:.9,el:.8,ni:0};
 const cur={top:C(TIMES[0].top),hor:C(TIMES[0].hor),sun:C(TIMES[0].sun),hs:C(TIMES[0].hs),hg:C(TIMES[0].hg),si:2.5,hi:.95,az:1.15,el:.5,ni:0};
 function light(T,k){for(const c of['top','hor','sun','hs','hg'])cur[c].lerp(C(T[c]),k);for(const c of['si','hi','az','el','ni'])cur[c]=mix(cur[c],T[c],k);
  skyU.top.value.copy(cur.top);skyU.hor.value.copy(cur.hor);skyU.night.value=cur.ni;waterU.sunC.value.copy(cur.sun).multiplyScalar(cur.ni>.8?.4:1);waterU.sky.value.copy(cur.top).lerp(cur.hor,.38);waterU.sunD.value.set(Math.sin(cur.az)*Math.cos(cur.el),Math.sin(cur.el),-Math.cos(cur.az)*Math.cos(cur.el));waterU.fogC.value.copy(cur.hor);
- scene.fog.color.copy(cur.hor);sun.color.copy(cur.sun);sun.intensity=cur.si;hemi.color.copy(cur.hs);hemi.groundColor.copy(cur.hg);hemi.intensity=cur.hi;lampM.opacity=clamp(cur.ni*1.1);lampP.visible=cur.ni>.05}
+ scene.fog.color.copy(cur.hor);{const a=waterU.sunD.value,c=waterU.sunC.value,k=1-cur.ni*.4;AIR.s.x=a.x;AIR.s.y=a.y;AIR.s.z=a.z;AIR.s.w=waterU.t.value;AIR.l.x=c.r*k;AIR.l.y=c.g*k;AIR.l.z=c.b*k}sun.color.copy(cur.sun);sun.intensity=cur.si;hemi.color.copy(cur.hs);hemi.groundColor.copy(cur.hg);hemi.intensity=cur.hi;lampM.opacity=clamp(cur.ni*1.1);lampP.visible=cur.ni>.05}
 // ---------- the lifting: Krishna, villagers, rain
 const LC=Sp(.42),LF=Sp(.42,60),lift=new THREE.Group();lift.visible=false;scene.add(lift);
 {const b=new Bat(),sk=C('#3a6fb5'),ye=C('#ffc21f'),lim=(x,y,z,X2,Y2,Z2,r,c=sk)=>{const a=V(x,y,z),e=V(X2,Y2,Z2),d=e.clone().sub(a),g=new THREE.CapsuleGeometry(r,d.length(),4,10);g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V(0,1,0),d.clone().normalize()));const m=a.add(e).multiplyScalar(.5);b.add(g,c,m.x,m.y,m.z)};
@@ -7061,6 +7115,40 @@ const TL=[];function cutUp(root){const C0=22,MAXT=15000,todo=[],none=THREE.Objec
    for(const q of D)piece(o,new THREE.Mesh(q,o.material),q,9)}
   // the whole mesh stays where it is, so that hiding or moving it still works, but only its pieces are drawn
   o.layers.mask=0;if(o.isInstancedMesh)o.count=0;else{const e=new THREE.BufferGeometry();e.uuid=g.uuid;e.boundingSphere=new THREE.Sphere();o.geometry=e}}}
+// ---------- still water shows the world upside down. Before a picture is drawn, the scene is drawn once more, small and seen from under the water level,
+// and the water shader lays that over the water. After the planar reflections in three.js's own Reflector example (MIT licence).
+// Only the nearest water in view gets it, only from low down, every other frame, and not at all on a phone that is struggling.
+const MIR=(()=>{const rt=new THREE.WebGLRenderTarget(8,8,{depthBuffer:true}),tx=rt.texture;rt.isXRRenderTarget=true;tx.encoding=THREE.sRGBEncoding;tx.internalFormat='RGBA8';tx.generateMipmaps=false;waterU.skR.value=tx;
+ const vc=new THREE.PerspectiveCamera();vc.matrixAutoUpdate=false;vc.matrixWorldAutoUpdate=false;const FL=new THREE.Matrix4().makeScale(1,-1,1),RE=new THREE.Matrix4(),pl=new THREE.Vector4(),nm=new THREE.Matrix3(),hd=[],hl=[],hg=[],R=48;
+ let OB=[],tk=0,WL=[],wN=1e9,pick=0,Y=null,want=null,on=0,n=0,fake=null;const S={off:0,tries:0,hide:[]};
+ // everything that is drawn, with the ball it fits in (things in many copies: the ball round all the copies, if they stay where they are)
+ const ball=new WeakMap(),bx=new THREE.Box3(),size=m=>{let b=ball.get(m);if(b!==undefined&&!(b&&b.v!==undefined&&b.v!==m.instanceMatrix.version))return b;const g=m.geometry,P=g&&g.attributes.position;b=null;if(P&&P.count){g.boundingSphere||g.computeBoundingSphere();const s=g.boundingSphere;
+   if(m.isInstancedMesh){if(m.instanceMatrix.usage!==THREE.DynamicDrawUsage&&m.instanceMatrix.version<2){const A=m.instanceMatrix.array,v=V();let k=0;bx.makeEmpty();for(let i=0;i<m.count;i++){const e=i*16;k=Math.max(k,Math.hypot(A[e],A[e+1],A[e+2]),Math.hypot(A[e+4],A[e+5],A[e+6]),Math.hypot(A[e+8],A[e+9],A[e+10]));bx.expandByPoint(v.set(A[e+12],A[e+13],A[e+14]))}if(m.count){const t=bx.getBoundingSphere(new THREE.Sphere());b={c:t.center,r:t.radius+(ball.own.has(m)?0:(s.center.length()+s.radius))*k,v:m.instanceMatrix.version}}}}
+   else if(s&&s.radius>0&&P.usage!==THREE.DynamicDrawUsage&&P.version<2&&m.frustumCulled)b={c:s.center,r:s.radius}}ball.set(m,b);return b};ball.own=new WeakSet();
+ const wc=V(),far2=(o,p,f)=>{const e=o.m.matrixWorld.elements,b=o.b;
+  // many copies: far only if every one of them is
+  if(!b){const m=o.m,A=m.instanceMatrix.array,g=f+6;for(let i=0,n=m.count*16;i<n;i+=16){const dx=A[i+12]+e[12]-p.x,dz=A[i+14]+e[14]-p.z;if(dx*dx+dz*dz<g*g&&(A[i]||A[i+2]))return false}return true}
+  wc.copy(b.c).applyMatrix4(o.m.matrixWorld);const k=Math.max(Math.hypot(e[0],e[1],e[2]),Math.hypot(e[4],e[5],e[6]),Math.hypot(e[8],e[9],e[10]));return Math.hypot(wc.x-p.x,wc.y-p.y,wc.z-p.z)-b.r*k>f};
+ // what lies wholly behind the haze need not be drawn. Its layer is taken away, so that whoever shows and hides it is not disturbed
+ const thin=()=>{const p=cam.position,f=scene.fog.far;for(const o of OB){const k=far2(o,p,f)?0:1;if(o.m.layers.mask!==k)o.m.layers.mask=k}};
+ // every piece of water, as triangles on the map with its level
+ const list=()=>{const mine=new Set(OB.map(o=>o.m)),tl=new Set(TL.map(t=>t.m));OB=[];scene.traverse(m=>{if(!(m.isMesh||m.isPoints)||tl.has(m)||m.isSkinnedMesh)return;if(m.layers.mask!==1&&!mine.has(m))return;const M=m.material;if(Array.isArray(M)||M.fog!==true)return;const E=m.matrixWorld.elements,mny=m.isInstancedMesh&&m.count<2000&&E[0]===1&&E[5]===1&&E[10]===1,b=mny?null:size(m);if(b||mny)OB.push({m,b})});WL=[];scene.traverse(m=>{const u=m.isMesh&&m.material.uniforms;if(!u||!u.skR)return;m.updateWorldMatrix(true,false);const P=m.geometry.attributes.position,I=m.geometry.index,a=[],v=V(),b=[1e9,-1e9,1e9,-1e9];for(let i=0,k=I?I.count:P.count;i<k;i++){v.fromBufferAttribute(P,I?I.getX(i):i).applyMatrix4(m.matrixWorld);a.push(v.x,v.z);b[0]=Math.min(b[0],v.x);b[1]=Math.max(b[1],v.x);b[2]=Math.min(b[2],v.z);b[3]=Math.max(b[3],v.z)}WL.push({m,a,b,y:v.y-m.matrixWorld.elements[13]})})};
+ const at=(x,z)=>{for(const w of WL){const b=w.b;if(x<b[0]||x>b[1]||z<b[2]||z>b[3])continue;let o=w.m;while(o&&o.visible)o=o.parent;if(o)continue;const a=w.a;for(let i=0;i<a.length;i+=6){const s=(p,q)=>(a[i+q]-a[i+p])*(z-a[i+p+1])-(a[i+q+1]-a[i+p+1])*(x-a[i+p]),d=s(0,2),e=s(2,4),f=s(4,0);if(d>=0&&e>=0&&f>=0||d<=0&&e<=0&&f<=0)return w}}return null};
+ // the first water met when looking out from the eye over the ground
+ const find=()=>{const p=cam.position,e=cam.matrixWorld.elements,yw=Math.atan2(-e[8],-e[10]);let r=null,rd=1e9;for(const a of[0,-.3,.3,-.6,.6])for(const d of[0,1.5,3,4.5,6.5,9,12,16,21,28,36,46]){if(d>=rd)break;const w=at(p.x+Math.sin(yw+a)*d,p.z+Math.cos(yw+a)*d);if(w){r=w;rd=d;break}}return r};
+ function draw(dt=.016){const k=waterU.skF;{let tn=0;for(const k in TOWN)tn+=+!!TOWN[k].ok;if(++wN>260||tn!==S.tn){wN=0;S.tn=tn;list()}if(!(tk++%5))thin()}if(S.off||cam.position.y>gyF+9||st.a>.3){k.value=0;want=null;Y=null;if(fake)fake.visible=st.a<.5&&Math.hypot(KU.kusum.c[0]-cam.position.x,KU.kusum.c[1]-cam.position.z)<400;return}
+  if(pick--<=0){pick=14;const w=find();want=w?w.m.matrixWorld.elements[13]+w.y:null}
+  const same=want!==null&&Y!==null&&Math.abs(want-Y)<.07;if(!same&&k.value<=0){Y=want;n=0}on=Y!==null&&(same||k.value>0);if(!on){k.value=0;if(fake)fake.visible=Math.hypot(KU.kusum.c[0]-cam.position.x,KU.kusum.c[1]-cam.position.z)<120;return}
+  k.value=same?Math.min(1,k.value+dt*2.2):Math.max(0,k.value-dt*4);waterU.skY.value=Y;if(fake)fake.visible=!(k.value>.35&&Math.abs(Y+1.45)<.1);
+  if(n++%2)return;const el=ren.domElement,w=Math.max(64,Math.round(el.width*.5)),h=Math.max(64,Math.round(el.height*.5));if(rt.width!==w||rt.height!==h)rt.setSize(w,h);
+  cam.updateMatrixWorld();RE.set(1,0,0,0,0,-1,0,2*Y,0,0,1,0,0,0,0,1);vc.matrixWorld.multiplyMatrices(RE,cam.matrixWorld).multiply(FL);vc.matrixWorldInverse.copy(vc.matrixWorld).invert();
+  const P=vc.projectionMatrix.copy(cam.projectionMatrix),q=P.elements,f=120,c=.2;q[9]*=-1;q[10]=-(f+c)/(f-c);q[14]=-2*f*c/(f-c);waterU.skM.value.multiplyMatrices(P,vc.matrixWorldInverse);
+  // nothing below the water may come into the picture: the near side of the view is laid along the water
+  nm.setFromMatrix4(vc.matrixWorldInverse);const N=q0.set(0,1,0).applyMatrix3(nm),o=vc.matrixWorldInverse.elements;pl.set(N.x,N.y,N.z,0);{const X=o[4]*Y+o[12],Yy=o[5]*Y+o[13],Z=o[6]*Y+o[14];pl.w=-(N.x*X+N.y*Yy+N.z*Z)+.004}
+  const qx=(Math.sign(pl.x)+q[8])/q[0],qy=(Math.sign(pl.y)+q[9])/q[5],qw=(1+q[10])/q[14];pl.multiplyScalar(2/(pl.x*qx+pl.y*qy-pl.z+pl.w*qw));q[2]=pl.x;q[6]=pl.y;q[10]=pl.z+1;q[14]=pl.w;vc.projectionMatrixInverse.copy(P).invert();
+  hd.length=0;const H=o=>{if(o&&o.visible){o.visible=false;hd.push(o)}};for(const w of WL)H(w.m);S.hide.forEach(H);hl.length=hg.length=0;const p=cam.position;for(const o of OB)if(o.m.layers.mask&&(far2(o,p,R)||o.m.isInstancedMesh&&o.m.count>200&&o.b&&o.b.r<1)){o.m.layers.mask=0;hl.push(o.m)}for(const t of TL)if(t.m.visible){const d=Math.hypot(t.c.x-p.x,t.c.y-p.y,t.c.z-p.z)-t.r*.7;if(d>R||t.far<90)H(t.m);else if(t.g&&d>10&&t.m.geometry===t.g[0]){t.m.geometry=t.g[1];hg.push(t)}}const ls=lampM.size;lampM.size=ls*.5;
+  ren.setRenderTarget(rt);ren.clear();ren.render(scene,vc);ren.setRenderTarget(null);lampM.size=ls;for(const o of hd)o.visible=true;for(const m of hl)m.layers.mask=1;for(const t of hg)t.m.geometry=t.g[0]}
+ return Object.assign(S,{draw,rt,find,list,thin,ob:()=>OB,fake:m=>{fake=m},info:()=>[Y,want,+waterU.skF.value.toFixed(2),WL.length],slow(){S.off=1;S.tries++}})})();
 const DP0=dpr;let dpU=0,dpN=0,tlN=0;const cutSee=all=>{if(!all&&tlN++%5)return;const p=cam.position,f=scene.fog.far;for(const t of TL){const d=Math.hypot(t.c.x-p.x,t.c.y-p.y,t.c.z-p.z)-t.r;t.m.visible=d<Math.min(t.far,f);if(t.g){const g=t.g[d>34?1:0];if(t.m.geometry!==g)t.m.geometry=g}}};
 // ---------- frame
 let last=performance.now(),dprD=dpr,slow=0,fr=0,shX=1e9,shZ=0,T=0;const q0=V();
@@ -7086,7 +7174,7 @@ function step(dt){T+=dt;SB.step();pgS();waterU.t.value=T;TWN.step();
  KB.step(dt);ME.step(dt);UI.step(dt);TOUR.step(dt);RIDE.step(dt);setCam();RIDE.cam(dt);guideStep(dt);TOUR.cam();const D=dist(st.a);scene.fog.near=60+D*1.1;scene.fog.far=(lu?420:900)+D*3;waterU.fog.value.set(scene.fog.near,scene.fog.far);sky.position.copy(cam.position);lampM.size=1.5+D*.012;
  const fx=st.x+Math.sin(st.yaw)*(ground()?40:0),fz=st.z-Math.cos(st.yaw)*(ground()?40:0);sun.castShadow=st.a<.5;q0.copy(waterU.sunD.value);sun.target.position.set(fx,0,fz);sun.position.set(fx+q0.x*220,Math.max(q0.y,.28)*220,fz+q0.z*220);if(st.a<.5&&(++fr%(shE||(ground()?3:4))===0||Math.hypot(fx-shX,fz-shZ)>(shE?6:3))){ren.shadowMap.needsUpdate=true;shX=fx;shZ=fz}
  $('knob').style.top=(1-clamp(st.a/AM))*100+'%';rail.setAttribute('aria-valuenow',Math.round(clamp(st.a/AM)*100));sk.style.display=ground()&&!walk&&!fly&&!(s&&!wide)?'block':'none';$('bar').style.visibility=s&&!wide?'hidden':'';if(performance.now()>nt)$('note').classList.remove('on');$('alt').classList.toggle('up',s&&!wide);drawPins();sound()}
-function loop(n){const ms=n-last;last=n;if(!window.GVstop){const dt=Math.min(.16,ms/1000);TK.step(dt);ME.view(dt);if(dst.on){stepDar(Math.min(.05,ms/1000));T+=Math.min(.05,ms/1000);ren.render(DS,dcam)}else{step(dt);cutSee();ren.render(scene,cam)}if(ms<200)slow=mix(slow,ms,.03);if(slow<18.5&&dpr<DP0&&dpU<2&&n-dpN>25e3){dpU++;dpN=n;dpr=Math.min(DP0,dpr*1.25);ren.setPixelRatio(dpr);size()}if(slow>30&&dpr>1&&n>6000){dpN=n;dpr=Math.max(1,dpr*.8);ren.setPixelRatio(dpr);size();slow=16}else if(slow>30&&n>9000&&shE<24){if(shE){dpr=.8;ren.setPixelRatio(dpr);size()}shE=shE?24:12;slow=16}if(dpr!==dprD){dprD=dpr;dst.on?ren.render(DS,dcam):ren.render(scene,cam)}}requestAnimationFrame(loop)}
-GUIDE.userData.mv=1;cutUp(scene);FT.on=1;light(TIMES[0],1);step(0);cutSee(1);ren.render(scene,cam);$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);setTimeout(UI.start,900);requestAnimationFrame(loop);
+function loop(n){const ms=n-last;last=n;if(!window.GVstop){const dt=Math.min(.16,ms/1000);TK.step(dt);ME.view(dt);if(dst.on){stepDar(Math.min(.05,ms/1000));T+=Math.min(.05,ms/1000);ren.render(DS,dcam)}else{step(dt);cutSee();MIR.draw(dt);ren.render(scene,cam)}if(ms<200)slow=mix(slow,ms,.03);if(slow>25&&n>7000&&!MIR.off){MIR.slow();MIR.t=n;slow=18}else if(MIR.off&&MIR.tries<2&&slow<17.2&&n-MIR.t>9e4)MIR.off=0;if(slow<18.5&&dpr<DP0&&dpU<2&&n-dpN>25e3){dpU++;dpN=n;dpr=Math.min(DP0,dpr*1.25);ren.setPixelRatio(dpr);size()}if(slow>30&&dpr>1&&n>6000){dpN=n;dpr=Math.max(1,dpr*.8);ren.setPixelRatio(dpr);size();slow=16}else if(slow>30&&n>9000&&shE<24){if(shE){dpr=.8;ren.setPixelRatio(dpr);size()}shE=shE?24:12;slow=16}if(dpr!==dprD){dprD=dpr;dst.on?ren.render(DS,dcam):ren.render(scene,cam)}}requestAnimationFrame(loop)}
+GUIDE.userData.mv=1;MIR.fake(scene.userData.fakeK);cutUp(scene);FT.on=1;light(TIMES[0],1);step(0);cutSee(1);ren.render(scene,cam);$('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);setTimeout(UI.start,900);requestAnimationFrame(loop);
 }catch(e){console.error(e);document.getElementById("lmsg").textContent="This device could not start the 3D view. Try another browser, or turn off low power mode."}},60);
 </script></body></html>
