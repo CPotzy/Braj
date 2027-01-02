@@ -3821,7 +3821,7 @@ function endTale(){drain=0;if(tale==='curse')sinkK=1;tale=null;pins.forEach(p=>p
 const km=(a,b)=>((b.t-a.t+1)%1*RL/100).toFixed(1);
 function show(p,how='above'){endTale();idle=false;open=p.id;vis.add(p.id);try{localStorage.setItem('gov-visited',JSON.stringify([...vis]))}catch(e){}
  const mine=PLACES.filter(q=>(q.reg||'gov')===(p.reg||'gov')),n=mine[(mine.indexOf(p)+1)%mine.length];how==='above'?above(p):how&&stand(p);bell();
- sheet(p.name,p.hi,`${FUN.box(p.id)}${whyB(p.id)}<h3>The story</h3><div class="sty"><p>${p.story}</p></div>${limB(p.id)}${moreB(p.id)}${KB.box(p.id)}${deiB(p.id)}${hbox(p.id)}${dbox(p.id)}<h3>History and what you'll find</h3><p>${p.see}</p><p>${SEVEN.some(q=>q[0]===p.id)?'One of the seven Goswami temples. ':''}${p.reg?`Next in ${REG[p.reg].name}: ${n.name}.`:`Next on the path: ${n.name}, ${+km(p,n)<.15?'right close by':`about ${km(p,n)} km away`}.`}</p>${WHERE.box(p.id)}`);pg={p,n};plA();gloss(null,p.name);more4();$('body').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;if(k==='kankan'){drain=drain?0:1;b.firstChild.firstChild.textContent=drain?'Let the water return':p.id&&DEENA.radha.label;if(drain)to({x:KU.radha.c[0],z:KU.radha.c[1],yaw:-.4,a:innerWidth<innerHeight?.2:.17})}else k==='dance'?tell(TALES.find(t=>t.id==='narada'),2):tell(TALES.find(t=>t.id===k))}}
+ sheet(p.name,p.hi,`${FUN.box(p.id)}<h3>The story</h3><div class="sty">${plS(p)}</div>${plR(p)}${whyB(p.id)}${plH(p)}<h3>History and what you'll find</h3><p>${plE(p)}</p>${limB(p.id)}${moreB(p.id)}${KB.box(p.id)}${deiB(p.id)}${hbox(p.id)}${dbox(p.id)}<p>${SEVEN.some(q=>q[0]===p.id)?'One of the seven Goswami temples. ':''}${p.reg?`Next in ${REG[p.reg].name}: ${n.name}.`:`Next on the path: ${n.name}, ${+km(p,n)<.15?'right close by':`about ${km(p,n)} km away`}.`}</p>${WHERE.box(p.id)}`);pg={p,n};plA();gloss(null,p.name);more4();$('body').onclick=e=>{const b=e.target.closest('[data-go]');if(!b)return;const k=b.dataset.go;if(k==='kankan'){drain=drain?0:1;b.firstChild.firstChild.textContent=drain?'Let the water return':p.id&&DEENA.radha.label;if(drain)to({x:KU.radha.c[0],z:KU.radha.c[1],yaw:-.4,a:innerWidth<innerHeight?.2:.17})}else k==='dance'?tell(TALES.find(t=>t.id==='narada'),2):tell(TALES.find(t=>t.id===k))}}
 const goReg=k=>{shut();idle=false;const g=REG[k],p=innerWidth<innerHeight;to({x:g.c[0],z:g.c[1],yaw:p&&k==='vri'?1.2:g.yaw,a:k==='gov'?(p?.94:1.02):g.a+(p?.08:0)});note(g.name)};
 const goBraj=()=>{shut();idle=false;const p=innerWidth<innerHeight;to(p?{x:250,z:-1050,yaw:2.1,a:1.72}:{x:690,z:-1130,yaw:.08,a:1.6});note('All of Braj. Tap a name to fly there.')};
 $('list').onclick=()=>{endTale();open=null;sheet('Places','Fly anywhere in Braj',`<button class="row" data-near="1"><span>Near me<small>If you are in Braj: the holy places around you</small></span></button><button class="row" data-rd="menu"><span>Go by road<small>Steer a scooter, or sit in a rickshaw</small></span></button><button class="row" data-r="braj"><span>See all of Braj<small>All the towns from high above</small></span></button>`+Object.keys(REG).map(k=>`<h3 class="rh">${REG[k].name} <span>${REG[k].hi}</span></h3><button class="row" data-r="${k}"><span>All of ${REG[k].name}<small>From the air</small></span></button>`+(k==='vri'?'<button class="row" data-sv="1"><span>The seven Goswami temples<small>Founded by the followers of Chaitanya Mahaprabhu</small></span></button>':'')+PLACES.map((p,i)=>(p.reg||'gov')!==k?'':`<button class="row" data-i="${i}"><span>${p.name}<small>${p.hi.split(' · ').pop()}</small></span>${vis.has(p.id)?'<em>visited</em>':''}</button>`).join('')).join(''));$('body').onclick=e=>{const b=e.target.closest('[data-i]'),q=e.target.closest('[data-r]'),wk=e.target.closest('[data-w]');if(e.target.closest('[data-sv]'))seven();else if(wk)goWalk(wk.dataset.w);else if(b)show(PLACES[b.dataset.i]);else if(q)q.dataset.r==='braj'?goBraj():goReg(q.dataset.r)}};
@@ -5762,8 +5762,427 @@ const srcN=u=>u.includes('vedabase.io')?(u.includes('/cc/')?'Chaitanya-charitamr
  srcL=(k,n,s)=>`<p class="src">${['From scripture','From tradition','Told locally','A personal memory'][k]}${n?': '+n:''}. ${s.length>1?'Sources':'Source'}: ${s.map(i=>`<a href="${SRC[i]}" target="_blank" rel="noopener">${srcN(SRC[i])}</a>`).join('; ')}.</p>`,
  whyB=id=>MORE[id]?`<p class="why">${MORE[id][0]}</p>`:'',
  limB=id=>MORE[id]&&MORE[id][4]?`<h3>Where this path stops short</h3><p>${MORE[id][4]}</p><p class="src">The view of the Gaudiya teachers. Sources: ${MORE[id][5].map(i=>`<a href="${SRC[i]}" target="_blank" rel="noopener">${srcN(SRC[i])}</a>`).filter((a,i,l)=>l.findIndex(b=>b.split('>')[1]===a.split('>')[1])===i).join('; ')}.</p>`:'',
- moreB=id=>{const m=MORE[id];if(!m)return'';return`<h3>More stories from here</h3>${m[2].map(t=>`<details class="hg tl"><summary class="row"><span>${t[0]}${t[6]?`<small>Told by ${t[6]}</small>`:''}</span></summary><p>${t[1]}</p>${t[5]&&HAT[t[5]]?hrow(HAT[t[5]]):''}${srcL(t[2],t[3],t[4])}</details>`).join('')}`},
+ moreB=id=>{const m=MORE[id];if(!m)return'';return`<h3>More stories from here</h3>${m[2].filter(plM(id)).map(t=>`<details class="hg tl"><summary class="row"><span>${t[0]}${t[6]?`<small>Told by ${t[6]}</small>`:''}</span></summary><p>${t[1]}</p>${t[5]&&HAT[t[5]]?hrow(HAT[t[5]]):''}${srcL(t[2],t[3],t[4])}</details>`).join('')}`},
  deiB=id=>{const e=MORE[id]&&MORE[id][3];return e?`<details class="hg tl"><summary class="row"><span>The history of the deity</span></summary><p>${e[0]}</p>${srcL(e[1],e[2],e[3])}</details>`:''};
+// ---------- the page of a place: the story in full, what a pilgrim does there, Srila Prabhupada, and where each thing comes from
+const PLS={};
+// The stories of Govardhan. st: the story (empty line = new paragraph). hr: when you are here. pr: Srila Prabhupada. sr: where it comes from.
+// Links: [text](kb/24) = vedabase.io, [text](talks) = the recorded talks. dr: folded extras that are now told in full above.
+Object.assign(PLS,{
+daan:{st:`Govardhan is a long, low hill, and here it dips. In Krishna’s time the dip was a narrow gap between the rocks, just wide enough for one person. Girls came through it with clay pots of milk, butter and yogurt on their heads, because there was no other way across.
+
+One day Radha and her friends heard that a sage was holding a sacrifice at Govind Kund and needed butter for the fire. They dressed in their best and set out. A parrot told Krishna. When they reached the gap there was a hut of reeds across the path, and in front of it sat Krishna, dressed up as a tax collector. King Cupid had sent him, he said, and everybody had to pay.
+
+His friend Madhumangal wrote out the bill. There was not a word about butter in it. So much for Radha’s eyes, because they were diamonds. So much for her hair, because it was sapphires. “Then go and fetch some carts,” said one of the girls, “if you want to take all that away!” They argued for hours, and nobody was in a hurry to finish. At last Nandimukhi, whom both sides trusted, promised that they would all meet again later, and the girls could pass.
+
+A toll is a <em>daan</em>, and a slope you can walk down is a <em>ghat</em>. That is the name of the place, and the quarrel is called the daan-lila. Children still act it in the villages.`,
+hr:[['What pilgrims do',`Most people begin and end the walk round Govardhan here. They pour a little milk or water over the sacred stone in the temple, and ask Giriraj, the king of hills, to let them finish. Many leave their shoes behind. The whole way round is about 21 km.`],['Take care',`We don’t climb the hill, because it is Krishna’s own body. This is the one place where a road goes over it. It is a busy road, so watch the traffic while you look for the stones.`]],
+sr:`Told by Deena Bandhu Prabhu in his [Govardhan talks](talks), from Raghunath Das Goswami’s Dana-keli-chintamani. Rupa Goswami wrote a play about the same day, the Dana-keli-kaumudi.`},
+
+chandra:{st:`Krishna danced with the gopis in two places. In autumn it was in the forest of Vrindavan, by the Yamuna. In spring it was here, beside Govardhan.
+
+The circle dance is called the <em>rasa</em>. There were a great many girls and only one Krishna, and still each of them found him dancing next to her, as if he had come for her alone. The moon rose over these fields, saw it, and forgot to go on his way. He simply stood there. So the night went on and on. Of the autumn dance the Bhagavatam says that it lasted as long as one night of Brahma, and that is longer than we can count. Some people say that the moon came down into the water, to be a little nearer. That is why this is the moon’s lake, Chandra Sarovar.
+
+When the dance was over at last they all lay down and slept, and somebody stole Krishna’s flute. You will find out who, further down.
+
+Thousands of years later a blind man built himself a hut beside this lake. His name was Surdas. He never saw the water or the moon, or the face of the deity he sang for, and he described them better than anyone with eyes.`,
+hr:[['What pilgrims do',`They take a few drops of the water on the head, sit on the steps, and sing. If you know one song about Krishna, this is the place for it.`],['How to get here',`The lake is at Parasauli, more than a kilometre and a half away from the road around the hill. Many people who walk the parikrama miss it. Take a rickshaw, or keep it for another day.`],['When to come',`At full moon in spring, if you can choose.`]],
+sr:`The long night: [Srimad-Bhagavatam 10.33.38](sb/10/33/38). The spring dance and Surdas: Deena Bandhu Prabhu’s [Govardhan talks](talks), and the tradition of this place.`},
+
+dannivart:{st:`Back at the gap in the hill the gopis had been stopped, teased and made to quarrel over a toll. They had got through by making a promise: they would pay later, at a quiet spot beside the hill. This is the spot.
+
+Krishna came strolling along to collect. He felt that he had won, so he brought only a few friends. The place was empty. Then somebody looked up. All along the top of the hill there were girls, hundreds and hundreds of them, and they were running down.
+
+In a minute the boys’ hands were tied behind their backs with flower garlands, and their hair was knotted to the branches. Lalita stood in front of Krishna. “We have been thinking about your tax,” she said. “Now you pay us.” He felt in his cloth. He had nothing with him at all. In those days somebody who could not pay his debt had to ask for pardon. So Krishna looked down, bowed at Radha’s feet, and promised never to stop the girls on the road again.
+
+<em>Nivartan</em> means coming to an end. The toll that began at Daan Ghati ended here, and it ended the way devotees love best. The one who owns the whole world had nothing in his pocket.`,
+hr:[['What pilgrims do',`Most people walk past without knowing. Stop for a minute, bow, and take a drop of water on the head if the pond is clean.`],['On the way',`Before you come to it you pass the ISKCON ashram at Govardhan. Beyond it the path goes through low trees along the foot of the hill, soft underfoot and quiet. Walk this part slowly.`]],
+sr:`Told by Deena Bandhu Prabhu in his [Govardhan talks](talks).`,dr:['The gopis take it back']},
+
+prakat:{st:`Madhavendra Puri was an old monk who owned nothing and asked for nothing. If somebody gave him food he ate. If nobody did, he went hungry and kept on chanting. One evening he sat under a tree by Govind Kund with an empty stomach, and a beautiful cowherd boy brought him a pot of milk.
+
+That night the boy came to him in a dream. He took him by the hand, led him to a thicket and said, “I live in here. The rain hurts me, and the cold, and the hot wind. My name is Gopal. I was put here long ago by Vajra, Krishna’s great-grandson. My priest hid me when soldiers came, and then he ran away. I have been waiting for you for so many days. When will Madhavendra Puri come and look after me?”
+
+In the morning Madhavendra Puri told the village. Everyone came with axes and spades. They cut through the thorns, and under the leaves and earth lay a deity of Krishna lifting Govardhan, so heavy that only the strongest men could raise him. They carried him up the hill and made him a throne out of one big stone, with another stone behind his back.
+
+Then they fetched hundreds of pots of water from Govind Kund and washed him. They cooked all the rice, flour and butter in the village for him. The news spread, and the next day another village came to cook, and the day after that another.`,
+hr:[['What pilgrims do',`They bow at the little shrine, and tap Bajni Shila, the stone that rings, gently with a fingertip. Somebody from the village will show you which one it is.`],['Something to think about',`Madhavendra Puri is the teacher of Chaitanya Mahaprabhu’s teacher. All of us in this family come from him. He had looked for Krishna everywhere. It had not occurred to him that Krishna was looking for him.`]],
+pr:`Srila Prabhupada translated this whole story in the Chaitanya-charitamrita, and he told his disciples that Krishna in the temple is not a statue. Gopal in the thicket felt cold, and he felt the heat, just as we do. So a deity has to be looked after like a person: woken, bathed, dressed and fed.`,
+sr:`[Chaitanya-charitamrita, Madhya 4.21–111](cc/madhya/4).`},
+
+aanyor:{st:`Every year the people of Braj gave a great feast to Indra, the king of heaven, so that he would send rain. Krishna was still a small boy. “Father,” he asked Nanda, “what is all this food for?” Nanda explained. Krishna thought about it. “But Indra rains on the sea as well,” he said, “and nobody gives him a feast there. Our cows live from Govardhan. He gives us grass and water, and caves when it is cold. Why don’t we give it to him?”
+
+Nanda said that they could do that too, another time. Krishna wanted it now. And Nanda loved him so much that he gave in.
+
+So they cooked everything they had: rice, dal, sweet rice, puris, pakoras, laddus and more, until the food stood there like a second hill. That is what <em>Annakut</em> means, a mountain of food. Then a huge form appeared on top of Govardhan. “I am the hill,” he said, and he began to eat. Little Krishna stood below with the others and bowed to him. “Look!” he said. “Did Indra ever come and eat?”
+
+The great form ate everything there was. Then he held out his hands and called, “<em>Aniyor! Aniyor!</em>” Give me more! The village that stands here now still has that cry for its name.`,
+hr:[['What pilgrims do',`You are near the highest part of the hill. Bow to it from the path, and if you have something to eat with you, offer it to Giriraj first. A leaf of tulsi is enough.`],['When to come',`On Govardhan Puja, the day after Diwali. The villages cook again, and cows are decorated and led around. At the end everybody eats together.`]],
+pr:`In the Krishna Book Srila Prabhupada writes down the menu as Krishna gave it to his father: rice, dal, halava, pakoras, puris and all kinds of milk sweets. Everybody had to get some, he says, the brahmins and the poorest people and the dogs as well. ISKCON temples all over the world keep this festival today.`,
+sr:`[Krishna Book, chapter 24](kb/24). The cry that gave the village its name: local tradition, also told by Deena Bandhu Prabhu in his [Govardhan talks](talks).`},
+
+gauri:{st:`Krishna had a great many friends among the girls of Braj, and two of them were always set against each other. One was Radha. The other was Chandravali, who was her cousin. Each had her own party of friends to carry messages, arrange meetings and lead Krishna away from the other side.
+
+Chandravali’s family watched her closely. But nobody can forbid a girl to go to worship the goddess. So she used to come to this pond with a basket of flowers for Gauri, the wife of Shiva, and pray to her very devoutly. And while she prayed she looked around to see if Krishna was coming.
+
+Often he did come. But it could happen that he sat down beside Chandravali and was thinking about somebody else. What she said to him then, you can read below.
+
+Why do devotees keep such a story? Because nobody in it wants anything for herself. Our teachers say that the two parties make Krishna’s happiness greater. If Radha were always beside him, he would never have to look for her.`,
+hr:[['What pilgrims do',`Few people come here. It lies a little way off the path, across the road from Sankarshan Kund. If you are in the mood of Radha’s friends, you will bow politely and not stay too long.`]],
+sr:`The tradition of the Gaudiya guides to Govardhan. Chandravali’s place in the stories is explained in Rupa Goswami’s Ujjvala-nilamani.`},
+
+sanka:{st:`Krishna was never alone when he came here with the cows. His elder brother was with him. Krishna is dark and wears yellow, and Balarama is fair and wears blue. Balarama carries the plough and the buffalo horn. When they were babies they crawled through the same mud, and when they were bigger they played at being bulls, and roared at each other.
+
+Balarama has many names. <em>Sankarshan</em> is the one the priests use, and it means the one who draws together. Before he was born he was drawn from the womb of Devaki, who was in Kamsa’s prison, to the womb of Rohini, who was safe in Nanda’s house in Gokul. And he draws souls back to Krishna.
+
+He could have been the master in everything. He prefers to help. He gives Krishna his shoes, his seat and his umbrella, the books say, because in another form he is all those things himself. It is said that Krishna’s great-grandson found a deity of Balarama in this water and built him a temple. So the elder brother still stands beside the hill, and keeps an eye on it.`,
+hr:[['What pilgrims do',`They greet Balarama first, and then go on to Krishna at Govind Kund. In Braj you call him Dauji, big brother. Ask him for strength, for the walk and for everything else.`],['When to come',`On Balarama’s birthday, at the full moon in the rainy season, usually in August.`]],
+sr:`His two mothers: [Srimad-Bhagavatam 10.2.8–13](sb/10/2). Shoes, seat and umbrella: [Chaitanya-charitamrita, Adi 5.123–124](cc/adi/5). The deity: local tradition.`},
+
+govind:{st:`The storm was over. For seven days Indra had thrown everything he had at Braj, and nobody had even got wet. Now he sat at home and could not eat or sleep. He had tried to drown Krishna’s own people. At last he asked his teacher what to do. “Don’t go by yourself,” was the answer. “He will not look at you. Take somebody he loves.”
+
+So Indra came down with Surabhi, the mother of all cows. Krishna was alone beside the hill. The king of heaven lay down in the dust with his crown on, and Krishna walked past him. Then Surabhi spoke. “A mother is not angry with the child who kicks inside her,” she said. “He is yours too.” And Krishna smiled and forgave him.
+
+Surabhi bathed Krishna in her own milk. Indra’s elephant poured water over him from the Ganga of heaven. The gods sang, flowers fell, and he was given a new name: <em>Govinda</em>, the one who makes the cows happy. The milk and water ran down over his feet and filled this pond.
+
+It is a place where things begin again. Long afterwards the monk Madhavendra Puri sat here with an empty stomach under an old kadamba tree, and a boy brought him milk. Chaitanya Mahaprabhu bathed here as well.`,
+hr:[['What pilgrims do',`They take the water on the head, sit under the big tree on the steps, and sing. The old books say that whoever bathes here will love Govinda. Groups of devotees often have a long kirtan on these steps.`],['A prayer',`<em>Namo brahmanya-devaya go-brahmana-hitaya cha, jagad-dhitaya krishnaya govindaya namo namah.</em> I bow again and again to Krishna, to Govinda, who wishes well to the cows, to good people and to the whole world.`],['When to come',`Seven days after Govardhan Puja, when people remember the bathing. Look up as well: there is a temple on top of the hill, where Gopal once lived.`]],
+pr:`In the Krishna Book Krishna tells Indra why he took the feast away from him. He did it out of kindness, so that Indra would remember whose servant he is. Srila Prabhupada explains that when we get too proud to see Krishna, he sometimes helps us by making us a little smaller.`,
+sr:`[Krishna Book, chapter 27](kb/27); [Chaitanya-charitamrita, Madhya 4](cc/madhya/4) and [18.35](cc/madhya/18). Indra and his teacher: Deena Bandhu Prabhu and other devotees in their [talks](talks) at Govind Kund. The prayer: [Chaitanya-charitamrita, Madhya 13.77](cc/madhya/13/77).`},
+
+apsara:{st:`Here the hill runs out into the plain. Look at the whole of Govardhan from above and you can see a great animal lying down. This is the tip of its tail, and by the tail there are two small ponds under the trees.
+
+It was spring, and the dance had gone on for a long time. Krishna wanted to rest, so he came here and washed his face in the water. He is the oldest person there is, for he was there before everything else. He never looks older than sixteen. People call him <em>Naval Kishore</em>, the one who is always new, and the pond where he rested is Naval Kund.
+
+The gopis had been dancing as well, and dancing with him had made them more beautiful than ever. They stood there shining like <em>apsaras</em>, the dancers of heaven. They saw him resting, and their love for him was so great that it ran over and became a second pond. It is as near to the first as it could get. That is Apsara Kund.`,
+hr:[['What pilgrims do',`They take water from both ponds on the head, and rest. You have walked about a quarter of the way now, and Lautha, Krishna’s friend, is just round the corner.`],['Good to know',`The path turns back here. Until now the hill was on your right hand, and it will be on your right all the way round.`]],
+sr:`Told by Deena Bandhu Prabhu in his [Govardhan talks](talks). Other people explain the name differently; see below.`},
+
+lautha:{st:`His mouth is open, his eyes are round, he is bright orange from head to foot, and he has been sitting here for a very long time. This is Lautha, one of Krishna’s cowherd friends.
+
+One day he cooked a wonderful lunch for Krishna. Just as it was ready he looked up and saw a chariot on the road. Krishna and Balarama were sitting in it beside a stranger in city clothes. “Come and eat!” shouted Lautha. “I’m just now coming!” Krishna called back. “Then I won’t eat a bite until you do!” “Tonight,” said Krishna. “Or tomorrow morning. Or the day after.” And the chariot drove on, to Mathura.
+
+He never came back for the lunch. Five thousand years have gone by, and Lautha is still looking down the road. <em>Lautna</em> means to return.
+
+Deena Bandhu Prabhu says that this is his favourite deity on Govardhan. We get tired after a few years and ask why nothing is happening. Lautha doesn’t ask. He said he would wait, and he waits. The Bhagavatam says that someone who bears whatever comes, goes on bowing, and waits for Krishna’s kindness has a right to it, as a child has a right to what his father owns. What must a child do to inherit? Nothing much. He only has to stay alive.`,
+hr:[['What pilgrims do',`They stop, so that Lautha can see that they really walked. They give something small for his service, and some push a milk sweet into his mouth. Then they ask him for a little of his patience.`],['Good to know',`This is the southern tip of the hill. The path now turns north, towards Jatipura.`]],
+sr:`Told by Deena Bandhu Prabhu in his [Govardhan talks](talks). The verse is [Srimad-Bhagavatam 10.14.8](sb/10/14/8), with the old explanation of Sridhara Swami.`},
+
+raghava:{st:`Govardhan is full of caves. Most of them are closed now, or we can’t see them. This is one of the few that are left, and a holy man once lived in it.
+
+He was Raghava Pandita, and he came from the south of India. His whole life was this hill. He knew every stone and every pond, and what Krishna had done there. When he was not walking he sat in the dark in here and prayed.
+
+About five hundred years ago two young men arrived in Vrindavan, Srinivasa and Narottama. They had been sent to learn from Jiva Goswami. Jiva wanted them to see the whole of Braj before they went home to Bengal, and he didn’t have to think long about who should take them. Raghava Pandita went ahead and the two walked behind him, and at every place he stopped and told them the story.
+
+The book Bhakti-ratnakara wrote down that whole walk. Much of what anybody tells you at Govardhan today comes out of it. So if you have been listening to these stories on your way, you have been walking behind him too.`,
+hr:[['What pilgrims do',`They bow at the low doorway. It is small and dark, and there is not much to see. Thank the man who told the stories first.`],['Take care',`Please don’t go up on the rocks to look for the other caves.`]],
+sr:`Bhakti-ratnakara, fifth chapter, which describes the walk; Deena Bandhu Prabhu in his [Govardhan talks](talks).`,dr:['The first guided tour']},
+
+surabhi:{st:`You come in through a small gate of red sandstone, go down a few steps, and the noise stops. There is a pond, some old trees, and birds. Some devotees call it the sweetest place on the whole walk.
+
+This is Surabhi’s pond. Surabhi is the cow of the spiritual world and the mother of all cows. When Indra had tried to drown Braj he knew that Krishna would not even look at him. He needed somebody to speak for him, and he could not have chosen better. “He is your devotee,” Surabhi told Krishna. “He got a little puffed up. Forgive him, as a father forgives a silly child.” And Krishna said that if she could forgive him, he would do so a million times.
+
+Think about who was asking. It was her children who had stood in the rain. Nobody had more reason to be angry than Surabhi, and she was the one who pleaded.
+
+That is why this is the place where wrongs are forgiven. Most of us have done smaller things than Indra. We have called someone stupid, or laughed at the wrong moment. We can’t always go straight to Krishna with it. But we can go to someone he loves, and ask them to say a word for us.`,
+hr:[['What pilgrims do',`Sit down on the steps for five minutes without talking. Think of somebody you have hurt, and ask for forgiveness. Then take a little of the water on your head.`],['Take care',`There are monkeys in the trees. Hold on to your glasses and your bag.`]],
+sr:`[Krishna Book, chapter 27](kb/27). The conversation as told by Deena Bandhu Prabhu at Surabhi Kund, in his [Govardhan talks](talks).`},
+
+airavat:{st:`Indra did not come to Krishna on foot. He came on Airavata, his elephant, who is white as milk and has more trunks than any elephant on earth.
+
+It did not begin well. The cows of Braj had never seen such a thing. They took one look, put their tails up and ran, and the cowherd boys ran after them. So Krishna stood there by himself when the king of heaven climbed down and fell at his feet.
+
+But when Indra had been forgiven, it was Airavata’s turn to do something. Krishna was going to be bathed and crowned. Surabhi, the heavenly cow, gave her milk for it. And Airavata went up to the Ganga that flows through heaven, filled his trunks with her water, came back and poured it slowly over Krishna’s head.
+
+An elephant does not know any Sanskrit prayers. He cannot make a garland or cook. Airavata gave the one thing he was good at. So he has his own pond here, and people still remember him.`,
+hr:[['What pilgrims do',`It is a quiet spot among trees, a hundred metres off the path. Take a drop of the water on your head, as Krishna took it from the elephant. Then look for the swing in the kadamba tree, which is kept for Shrinathji.`]],
+sr:`[Krishna Book, chapter 27](kb/27); the cows running away: Deena Bandhu Prabhu in his [Govardhan talks](talks). The pond: tradition of Govardhan.`},
+
+jati:{st:`When Gopal had been found in the thicket, Madhavendra Puri put him on a throne of stones on top of the hill and began to worship him. There was no temple and there were no servants. There was one old monk.
+
+But the whole countryside heard of it. Each village wanted a day of its own, so that they could cook for Gopal. They brought rice, wheat, milk and vegetables, and they cooked everything there was and gave it all away again. One after another, every village had its turn. Rich people sent gold, silver and cloth. Each family gave a cow, and soon Gopal had thousands of them. A temple was built, and two monks came from Bengal to help.
+
+Below the temple a village grew up. People called it after the old man who had begun it all. He was a <em>yati</em>, someone who has given up everything, and in Braj a <em>y</em> easily turns into a <em>j</em>. So it is Jatipura.
+
+Gopal is not here any more. But at the foot of the hill there is a stone that people call the mouth of Giriraj, and the feeding has never stopped. Every day he is bathed with milk, dressed like a king and given his dinner.`,
+hr:[['What pilgrims do',`They buy a small pot of milk from the shops and pour it over the stone. There is a lower stone that you can reach from the ground. Use that one, and don’t step up on the hill to get to the big one.`],['Good to know',`Most of the temples here belong to the followers of Vallabhacharya. Their customs are different from ours. Watch what others do, keep quiet, and you will be welcome. The lanes are full of milk sweets.`],['When to come',`Giriraj is fed here every day. The biggest day is Annakut, the day after Diwali.`]],
+sr:`[Chaitanya-charitamrita, Madhya 4.86–104](cc/madhya/4). The name of the village and the two stones: Deena Bandhu Prabhu in his [Govardhan talks](talks).`,dr:['The village named after a monk']},
+
+gulal:{st:`Two stories belong to this pond, and there are about four and a half thousand years between them.
+
+The first is about Holi, the spring festival when people throw coloured powder at each other. <em>Gulal</em> is the pink kind. Radha’s side and Krishna’s side threw so much of it that the ground went pink, and the trees, and the bees in the air. And the pond too. When they were all worn out Radha and Krishna sat down here next to each other, and two little girls saw their chance. What they did with a knot, a <em>ganth</em>, you can read below. It gave the village Gantholi its name.
+
+The second is about a man who would not climb a hill. Around 1515 Chaitanya Mahaprabhu came to Govardhan. He wanted to see Gopal, whose temple was on the top. But the hill is Krishna himself, and Mahaprabhu could not put his foot on it. He walked around it with an aching heart. In the night a rumour spread that soldiers were coming. The villagers picked up Gopal, carried him down in the dark and hid him in a house in Gantholi.
+
+In the morning Mahaprabhu heard where he was, ran there, and danced in front of him for three days. Devotees say that there never were any soldiers.`,
+hr:[['What pilgrims do',`They sit by the pink water and sing Holi songs, at any time of the year. Some bring a little powder and put a dot on each other’s cheeks.`],['A prayer',`Mahaprabhu said this verse here when he saw Gopal: <em>vamas tamarasakshasya bhuja-dandah sa patu vah, krida-kandukatam yena nito govardhano girih.</em> May Krishna’s left arm protect you, the arm that picked up Govardhan like a ball to play with.`],['How to get here',`It is about a kilometre and a half west of Jatipura, off the walking path, on the road to Deeg.`]],
+sr:`The knot: Deena Bandhu Prabhu in his [Govardhan talks](talks). Mahaprabhu and Gopal: [Chaitanya-charitamrita, Madhya 18.22–43](cc/madhya/18).`,dr:['Gopal comes down the hill']},
+
+rudra:{st:`Shiva has many faces. At the end of time he destroys the world, and then he is called <em>Rudra</em>, a name that has to do with roaring and weeping. People are a little afraid of Rudra.
+
+Here at the foot of Govardhan nobody is afraid of him. He came to Braj as a pilgrim, sat down under a tree, closed his eyes, and began to think of Radha and Krishna. His breathing became quiet. The more he saw of them in his heart, the less he could bear it, and tears ran down his face. He didn’t wipe them off. They ran on and on, and became this pond.
+
+The Bhagavatam calls Shiva the greatest of Vaishnavas, the greatest of all devotees. He drank the poison of the world and carries the Ganga on his head. But he does not want to be known for that. What he wants is to sit near the place where Krishna plays ball with his friends, and listen.
+
+So the lord of destruction has left something behind in Braj, and it isn’t a ruin. It is a small square pond full of tears, and they were tears of love.`,
+hr:[['What pilgrims do',`They greet Shiva and ask him for what he has himself. Water is his favourite offering, and a few leaves from a bilva tree. Since the garden was restored it has been a good place to sit in the shade.`]],
+sr:`Tradition of Govardhan. Shiva as the greatest Vaishnava: [Srimad-Bhagavatam 12.13.16](sb/12/13/16).`},
+
+nathji:{st:`Up there on the ridge, among the trees, stood the temple of Gopal. Madhavendra Puri had found him in the thicket and put him on a throne of stones. Later a merchant named Puranmal paid for a proper temple, and the family of Vallabhacharya looked after him. With them he got the name by which millions of people know him now: <em>Shrinathji</em>. But it is the same dark boy with his left arm in the air, holding up the hill.
+
+For a hundred and fifty years he was woken here every morning with songs. Then the armies of the emperor Aurangzeb came to Braj and broke one temple after another. In the night Shrinathji was put into a cart. Nobody knew where to go with him. They drove for two years and more, from one town to the next, until in Rajasthan the wheels sank into the earth and would not move. So he wants to stay here, they said, and they built him a house on that spot. The town is called Nathdwara, the door of the Lord.
+
+Some people in Braj will tell you that he still comes home to Govardhan in the evening.`,
+hr:[['What pilgrims do',`You can see the white temple on the hill from Govind Kund on one side and from Jatipura on the other. We look up at it from the path and bow. Some people do climb. Our teachers ask us not to, as Chaitanya Mahaprabhu didn’t.`],['Good to know',`In temples of Shrinathji the doors open only for short times, eight times a day, because he is treated as a child who has to sleep, eat and go out to play.`]],
+sr:`The deity: [Chaitanya-charitamrita, Madhya 4](cc/madhya/4). The journey to Rajasthan: history of the Vallabha tradition. That he comes back in the evening: hearsay, told by Deena Bandhu Prabhu, who adds that he has not seen it himself.`},
+
+shilas:{st:`A stone is the last thing in which you would look for a person. In Braj they don’t see it that way.
+
+When the people of Braj had fed the hill, Krishna showed himself in a huge form and said, “I am Govardhan.” So every stone here, big or small, is he. The gopis noticed something else. When Krishna and Balarama walk on the hill with bare feet, the rock grows soft for them, as butter does. It wants to keep their footprints. People say that you can still tell who has touched a stone. Krishna’s are dark blue or black, Balarama’s are white, and Radha’s have the colour of gold.
+
+Chaitanya Mahaprabhu had one. A pilgrim brought it to him in Puri, and for three years he held it to his heart, to his eyes and on his head, until it was always wet with his tears. Then he gave it to Raghunath Das. “This stone is Krishna,” he said. “Serve him with a jug of water, and a few tulsi flowers, and with great longing.” Raghunath Das did as he was told. And as he poured the water he saw that it was true.`,
+hr:[['What pilgrims do',`They walk from one stone to the next, bow, and pour a little water. Each one has its own name and its own people who look after it.`],['Take care',`Don’t take a stone away with you. Many people in Braj would never do it, and there is a tree near the ISKCON ashram where sorry pilgrims have brought theirs back. If you wish to worship a stone of Govardhan, ask your guru. It is something to be given, not picked up.`]],
+pr:`Srila Prabhupada writes in the Krishna Book that Krishna and Govardhan are the same, and that devotees worship stones from the hill exactly as they worship Krishna in the temple.`,
+sr:`[Krishna Book, chapter 24](kb/24); Raghunath Das and his stone: [Chaitanya-charitamrita, Antya 6.287–307](cc/antya/6). The colours and the returned stones: Deena Bandhu Prabhu in his [talks](talks).`},
+
+sindur:{st:`In India a married woman puts a line of red powder in the parting of her hair. It is called <em>sindur</em>, and it says that her husband is alive and well. She would not go out without it.
+
+One day Radha had walked all the way from home to meet Krishna at Govardhan. They were standing among the rocks when he saw that something was missing. She put her hand to her head. The sindur! In her hurry she had forgotten it. And home was half a day away.
+
+“Don’t worry,” said Krishna. “You are on Govardhan. He gives us grass for the cows, water, flowers and fruit. Whatever you need, he has it. Rub any stone.” She put out a finger and rubbed the rock beside her, and there was the red colour, as fresh as from the shop.
+
+The gopis called Govardhan the best of all Krishna’s servants. A good servant does what he is told. The best one knows what you have forgotten, and has it ready.`,
+hr:[['What pilgrims do',`They rub the stone very gently with one fingertip and put a little of the red on the forehead. Leave it at that, please. If everybody scratches, there will soon be nothing left.`]],
+sr:`Local tradition. The best of servants: [Srimad-Bhagavatam 10.21.18](sb/10/21/18).`},
+});
+// The stories of Govardhan, second half: from Bilachu Kund round by Radha Kund to the town.
+Object.assign(PLS,{
+bilachu:{st:`They were playing hide and seek among the bushes: Radha, her friends and Krishna. Somebody ran, somebody was caught, and everybody laughed. Then Radha looked down at her foot and went quiet. One of her toe rings was gone.
+
+It may not sound like much. But a married woman in India wears her toe rings all her life, and she was afraid of what would be said at home. All the girls went down on their knees and searched the grass.
+
+Krishna rolled up his sleeve. “Perhaps it fell in here,” he said, and he put his arm into the pond, right up to the shoulder. He felt about, and out came a ring. It looked just like hers. “Is this it?” While she was still turning it over he had brought up another. Then another, and another, all exactly the same. Soon there was a little heap of toe rings on the grass, and nobody could say any more which one was Radha’s.
+
+A toe ring is a <em>bichhua</em>, and people say that the pond is named after it.`,
+hr:[['What pilgrims do',`Hardly anybody comes, because hardly anybody knows where it is. If somebody from the village shows you the way, sit down for a while and listen to the peacocks.`],['Good to know',`We are not sure of this spot ourselves. Ask in Jatipura before you go looking.`]],
+sr:`Local tradition, from the older guides to Govardhan.`},
+
+mansi:{st:`A demon had crept in among the calves, in the shape of a calf. Krishna saw through him and killed him. But his friends were worried. “That was a calf,” they said. “You will have to bathe in the Ganga before we can play with you again.” The Ganga is a long way from Braj, and Krishna did not want to be away for even one day. So he sat down, closed his eyes and thought of her. And she was there.
+
+<em>Manas</em> means mind, and this is the Ganga that came out of his mind.
+
+Later on Nanda, his father, heard a story about the power of the Ganga, and the whole village began to pack for a journey. Yashoda was frying food that would keep for the road. Krishna took his father by one finger. “You needn’t go so far,” he said. “She is right here.” Nobody quite believed him. Then the water opened, and a shining lady rose out of it, riding on a crocodile. So they unpacked again, and bathed at home.
+
+In those days it was a wide lake, and Radha and her friends used to cross it with their pots of butter. There was a boatman too, whose boat leaked at just the right moment.`,
+hr:[['What pilgrims do',`They bathe here before they go to see Haridev. Many people only sprinkle a few drops on their heads, and our teachers say that this counts as a bath as well. The water is green. Don’t drink it.`],['When to come',`At Diwali, after dark. People put thousands of little lamps along all the steps.`],['Good to know',`You are in the middle of Govardhan town. Mukharavinda, Haridev, Chakleshwar and Sanatana Goswami’s hut are all round this water. Give it an hour.`]],
+sr:`Told by Deena Bandhu Prabhu, and by devotees at Govardhan in 2007, in their [talks](talks). Chaitanya Mahaprabhu bathed here: [Chaitanya-charitamrita, Madhya 18.32](cc/madhya/18/32).`},
+
+sanatan:{st:`When he was young, Sanatana had horses, guards and a fine house. He ran the kingdom of Bengal for its sultan. Then he met Chaitanya Mahaprabhu, and he did not want any of it any more. The sultan put him in prison. He got out, walked to Braj, and never had a house again.
+
+He slept under a different tree every night. He found lost holy places and wrote books that we still study. When he was old he came to live here beside Manasi Ganga, and every day he walked the whole way round Govardhan. That is more than twenty kilometres. He did it in sun and rain, until he could hardly stand.
+
+Krishna could not watch it any longer. What he did about it, you can read below.
+
+Sanatana Goswami once wrote down how a Vaishnava should live, and he lived just like that, so people trusted him. In all the villages round the hill they brought him their quarrels and their worries. To the children he was grandfather. He asked them about the cows, the harvest and the new baby, and he remembered the answers. When he died, old people and young people shaved their heads, as you do for your own father.`,
+hr:[['What pilgrims do',`They bow in front of the little hut and ask for the strength to go on when they are tired. If your feet hurt by now, you are in the right place.`],['When to come',`On Guru Purnima, the full moon of July, hundreds of thousands of people walk round the hill. It is the day he passed away. Come then if you like crowds, and on any other day if you don’t.`]],
+pr:`For two months Mahaprabhu sat with Sanatana in Benares and taught him everything. It began with a question that Srila Prabhupada loved to quote, because every one of us should ask it once: “Who am I? And why do I have to suffer?” Prabhupada put the whole conversation into his book Teachings of Lord Chaitanya.`,
+sr:`His escape from prison and his question: [Chaitanya-charitamrita, Madhya 20](cc/madhya/20). His life among the villagers: Bhakti-ratnakara.`},
+
+chak:{st:`For seven days and nights the clouds of the end of the world stood over Govardhan. Krishna held up the hill with one hand. But so much water was coming down that it could still have run in from the sides. So he called his disc, the <em>Sudarshana chakra</em>, as bright as a thousand suns. It spun above the hill like the lid of a pot, and the rain hissed and was gone before it touched the ground.
+
+When it was all over the disc came to rest here. Shiva, who guards this side of the hill, was named after it: Chakreshwar, lord of the disc. In Braj an <em>r</em> easily becomes an <em>l</em>.
+
+Long after that Sanatana Goswami moved in across the lane. He loved this place, but he owned only a small piece of cloth, and the mosquitoes ate him alive. He could not pray and he could not write. One morning he tied up his bundle to leave.
+
+An old brahmin stopped him. “Where are you going, Baba?” Sanatana told him. “Stay one more night,” said the old man. That night there wasn’t a mosquito to be heard. The brahmin was Shiva himself. He had grown so fond of his neighbour that he could not bear to lose him.`,
+hr:[['What pilgrims do',`They greet Shiva with a little water from Manasi Ganga and ask him to let them into the holy place. Then they turn round, because Sanatana Goswami’s hut is just opposite.`],['When to come',`On Shiva’s night, Shivaratri, in February or March. Then the steps are full of lamps.`]],
+sr:`Told by Deena Bandhu Prabhu in his [Govardhan talks](talks). Sanatana and the mosquitoes: tradition of this place.`},
+
+uddhav:{st:`Uddhava was Krishna’s best friend in Mathura, and the cleverest man there. He even looked like him. One day Krishna took his hand. “Go to Braj for me,” he said. “My parents are crying, and the gopis are hardly alive. Tell them something that will help.”
+
+So Uddhava drove out in a golden chariot with a very wise message. He meant to stay a day or two and teach these simple people some philosophy. He stayed for months. He saw that they thought of nothing but Krishna, whether they were milking, churning or sweeping the yard. He had studied with the greatest teachers in the world, and he had never met anything like it.
+
+At the end he did not pray for knowledge or for heaven. He asked for something that nobody had ever asked for: to be a bush here, or a creeper, or a blade of grass beside the path. Then one day the gopis might hurry past, and a little dust from their feet might fall on him.
+
+He didn’t think that he was worthy to touch their feet himself. People say his wish was granted, and he is still here somewhere among the plants.`,
+hr:[['What pilgrims do',`Watch where you put your feet! Nobody knows which plant is Uddhava. People bow to the grass here, and then take water from the pond on the head. It stays cool even in the hottest weather, and many tired walkers go right in.`],['Good to know',`The old temple belongs to Uddhav Bihari. You have walked about two thirds of the way, and Radha Kund is less than half an hour away.`]],
+sr:`[Krishna Book, chapters 46](kb/46) and [47](kb/47); his prayer is [Srimad-Bhagavatam 10.47.61](sb/10/47/61). That he lives here: local tradition, told by devotees at Uddhav Kund in the [talks](talks).`},
+
+malya:{st:`At Diwali the cows of Braj are dressed up like brides. Radha and her friends were sitting here in the shade, making necklaces of pearls for theirs. Krishna came along. “Give me a few,” he said, “for my two favourite cows.”
+
+The girls held one pearl up to the light, and then another. “This one is too good for you,” they said. “And this one too. Where would a cowherd keep a thing like that?” And they laughed until he went away.
+
+Krishna went home and asked his mother for some pearls. “What for?” said Yashoda. “I want to plant them,” said Krishna. “Child, pearls don’t grow in fields!” But he begged so hard that she gave in. He dug a field by the river, put up a fence, and watered his pearls with milk every day. All the girls came to look and giggled behind their hands.
+
+After a few days something green came out of the ground.
+
+Now the girls stopped laughing. You can read below how the story went on, and why they had to come back to him with their purses. Raghunath Das Goswami, who lived just down the road from here, made a whole book of it. It is called <em>Mukta-charita</em>, the story of the pearls.`,
+hr:[['What pilgrims do',`They stop for a moment on the way into Radha Kund, take a little water on the head, and remember that in Braj even pearls grow if Krishna is the gardener.`],['Good to know',`From here it is only a few minutes to Radha Kund. Many people take off their shoes now, if they haven’t already.`]],
+sr:`Raghunath Das Goswami, Mukta-charita; also told by Deena Bandhu Prabhu in his [Govardhan talks](talks).`},
+
+radha:{se:`Two big square pools with stone steps all round, in the middle of a small town full of temples. Around 1515 Chaitanya Mahaprabhu found them as puddles in the rice fields. Raghunath Das Goswami had them dug out in the middle of that century. A narrow walkway runs between the two, and a stone of Govardhan is worshipped there.`,
+st:`It was evening, and Krishna had just killed a terrible bull. Arishta had been a demon, and all the men of Braj were cheering. Krishna ran to meet Radha and held out his arms. She stepped back. “Don’t touch me,” she said. “You have killed a bull. First you must bathe in every holy river in the world.”
+
+Krishna didn’t want to go round the world. He stamped his heel on the ground, and all the rivers came to him and filled the hole. He bathed, and he was a little proud of himself. “Look what I have made!” he said. “And what have you ever made?”
+
+That was a mistake. Radha looked at her friends. They took off their bangles and began to dig, right beside his pond, where the bull’s hoof had left a mark. There were thousands of them, and soon they had a beautiful pond. But it was dry. “You may have some of my water,” Krishna offered. “Certainly not,” said Radha. “That is full of your sins.”
+
+So the girls were going to carry water from Manasi Ganga, pot by pot, all night long. The rivers saw it. They came out of Krishna’s pond with folded hands and bowed down before Radha, and asked if they might serve her too. She smiled. Then they broke through the bank, and at midnight Radha’s pond was full. “From now on,” Krishna said, “I will bathe in yours every day.”`,
+hr:[['What pilgrims do',`They bow before they go near the water, and then put a few drops on the head. Those who bathe go to Radha Kund first, then Shyam Kund, then Radha Kund again. Some slide in head first, so that the feet don’t touch her before the head does.`],['Take care',`This isn’t a swimming pool. Go in quietly, in clothes that cover you, without soap and without shouting. Or stay on the steps. A few drops are enough.`],['When to come',`At Bahulashtami, in October or November. At midnight on that day the pond appeared. Tens of thousands come with lamps, and it is very crowded. Early in the morning on any other day it is quiet.`],['A prayer',`In Braj you don’t say good morning. You say <em>Radhe Radhe!</em>, or <em>Radhe Shyam!</em>`]],
+pr:`Srila Prabhupada translated Rupa Goswami’s little book about this, the Nectar of Instruction. Of all places, Rupa says, Radha Kund is the highest. Someone who bathes there even once wakes up their love for Krishna. He was strict about it as well. Deena Bandhu Prabhu remembers that Prabhupada told his western disciples at one time not to bathe there at all, because they just ran and jumped in.`,
+sr:`The rivers: the commentary of Vishvanatha Chakravarti on the Bhagavatam, and Deena Bandhu Prabhu in his [Govardhan talks](talks). The bull: [Krishna Book, chapter 36](kb/36). The highest place: [Nectar of Instruction 9](noi/9) and [11](noi/11).`},
+
+raghu:{st:`Raghunath’s father was one of the richest men in Bengal. The boy had a palace, a beautiful wife and eleven guards, and the guards were there because he kept running away. He wanted to go to Chaitanya Mahaprabhu. At last he slipped away in the night and walked to Puri in twelve days. In all that time he ate three meals.
+
+He lived beside Mahaprabhu for sixteen years. When Mahaprabhu was gone from this world Raghunath did not want to live either. He walked to Braj to see Rupa and Sanatana, and after that, he thought, he would throw himself from Govardhan. The two brothers would not hear of it. “Stay with us,” they said. “You are our third brother. Tell us everything you remember about him.”
+
+So he stayed, here beside Radha Kund, for about forty years. He slept an hour or so, and on some days he forgot to. He lived on a little buttermilk. He bathed three times a day, bowed a thousand times, and every day he spoke for some hours about Mahaprabhu. A younger man named Krishnadas sat there and listened. What he heard went into the Chaitanya-charitamrita. So if you have ever read about Mahaprabhu, you have heard Raghunath’s voice.`,
+hr:[['What pilgrims do',`They walk round the samadhi, touch the head to the ground, and ask for a little of his longing. You may hear chanting inside. It goes on by day and night.`],['Something to think about',`His rules, the book says, were like lines cut in stone. Hardly anyone can eat and sleep as little as he did, and nobody has to. But to do one small thing for Krishna every day and not to skip it: that we can learn from him.`],['Good to know',`The pond you have just seen was dug out because of him. Until then it was a wet field.`]],
+sr:`[Chaitanya-charitamrita, Adi 10.91–103](cc/adi/10) and [Antya 6](cc/antya/6).`},
+
+jihva:{st:`Raghunath Das Goswami lived beside Radha Kund, and he had a small worry. He loved this water as he loved Radha herself. How could he wash his hands and brush his teeth in it? He needed some other water for that, and he asked a few men to dig him a well.
+
+They dug down through the clay until a pick struck a stone, and the stone began to bleed. The men climbed out of that hole very fast.
+
+That night Giriraj, the hill Govardhan, came to Raghunath in a dream. “Don’t be afraid,” he said. “Your men hit my tongue. They couldn’t know. Lift it out, build it a small house, and give it water and tulsi leaves.”
+
+So that is what the stone in this temple is. The hill is far bigger than the part of it we can see. At Govardhan town is his mouth, and here, several kilometres away, his tongue came up out of the ground.
+
+And what does one do with a tongue? One gives it something nice to taste. Every day it gets its sweets. The well is still there too, on the other side of Shyam Kund.`,
+hr:[['What pilgrims do',`They bow, pour a little water or milk, and offer a sweet with a tulsi leaf on it. If you look closely you can see a small mark where the pick is supposed to have struck.`],['How to get here',`Ask for Giriraj Jihva Mandir, in the narrow lane just north of the two ponds. It is easy to miss.`]],
+sr:`Tradition of Radha Kund, told by Deena Bandhu Prabhu in his [Govardhan talks](talks).`},
+
+lalita:{st:`Radha has thousands of friends, and eight of them are always near her. The first of the eight is Lalita. She is almost a month older than Radha, and she is the one who decides things.
+
+She has a quick temper, and everyone is glad of it. If Krishna comes late, it is Lalita he has to face. “Where have you been?” she says. “Whose garland is that?” Radha would forgive him at once, and Lalita doesn’t let her. She thinks that he ought to be made to wait a little as well. Krishna can lift up a mountain, but he is careful with Lalita.
+
+She is not hard, though. She ties Radha’s hair and brings her betel leaves, and she would do anything to see the two of them sitting together. When at last they do, she quietly goes out and shuts the door.
+
+All round Radha Kund and Shyam Kund each of the eight friends had her own garden and her own pond. The books describe them as the most beautiful gardens there are. Most have disappeared, and houses stand there now. Lalita’s pond is still here. That is just like her.`,
+hr:[['What pilgrims do',`They ask Lalita for a favour: “Please tell Radha about me.” In Braj you don’t push in front. You go to a friend of a friend.`],['When to come',`On Lalita’s birthday, in August or September, one day before Radha’s own.`]],
+sr:`Lalita’s nature is described in Rupa Goswami’s books, above all the Ujjvala-nilamani and the Radha-krishna-ganoddesha-dipika. The gardens: Krishnadas Kaviraj, Govinda-lilamrita.`},
+
+shyam:{st:`One evening the ground of Braj began to shake. A bull as big as a hill came stamping through the village with its tail in the air. The clouds took its hump for a mountain and settled on it. The cows ran, and the people ran, and they all called out for Krishna. He put one arm round a friend’s shoulder and clapped his hands. “Come here, you fool,” he said. He took Arishta by the horns, pushed him back eighteen steps, and threw him to the ground.
+
+Everyone was happy except the girls. “A demon? He looked like a bull to us,” said Radha and her friends. “Somebody who kills a bull has to bathe in all the holy rivers.”
+
+“Then they can come to me,” said Krishna. He struck the ground with his heel. And they came: Ganga, Yamuna, Sarasvati, Godavari, Narmada and all the rest. Each one said her name and poured herself in. That was Shyam Kund.
+
+The gopis made a pond as well, and you know how that ended. Since then the two lie side by side with only a narrow strip of ground between them, and under it the water runs from one to the other. Krishna bathes in Radha’s pond, and Radha bathes in his.`,
+hr:[['What pilgrims do',`They bathe here after Radha Kund, or put a few drops on the head. Walk round it as well. The pond is not square, and from above it is a little like a right foot.`],['Look for',`Manasa Pavana Ghat, in the corner. Radha is said to come down these steps at noon. Close by are the places where Raghunath Das Goswami and Krishnadas Kaviraj lived and wrote.`]],
+sr:`Arishta: [Krishna Book, chapter 36](kb/36) and [Srimad-Bhagavatam 10.36](sb/10/36). The rivers: the commentary of Vishvanatha Chakravarti; told by Deena Bandhu Prabhu in his [Govardhan talks](talks).`},
+
+tamal:{st:`Around 1515 a tall golden monk came walking through the fields with two companions. He was singing, and he hardly saw where he was going. At this village he stopped as if he had woken up. “What is this place called?” he asked. “Arit,” said the people. That comes from Arishta, the bull. Then it must have been here! “And where is Radha Kund?” asked Chaitanya Mahaprabhu.
+
+They looked at each other. Nobody had ever heard of it. He asked the brahmin who was guiding him, and he didn’t know either.
+
+It was four and a half thousand years since Krishna had been here. All that was left were two low rice fields with a little water standing in them. The villagers called one the dark field and the other the golden one. Mahaprabhu walked into the mud and bathed in those few inches of water. Then he stood there and prayed aloud: “Radha is dearer to Krishna than all the gopis, and her pond is as dear to him as she is.” He danced on the bank. He took some of the mud, put his tilak on with it, and had some packed up to take home.
+
+The villagers watched him with open mouths. They had been growing rice in it.`,
+hr:[['What pilgrims do',`They bow to his footprints and thank him. Without this hour in a rice field nobody would be bathing in Radha Kund today.`],['A prayer',`This is what he said in the field: <em>yatha radha priya vishnos tasyah kundam priyam tatha.</em> As dear as Radha is to Krishna, so dear is her pond.`]],
+pr:`Srila Prabhupada writes that Mahaprabhu found the place, and the Goswamis of Vrindavan made it what it is.`,
+sr:`[Chaitanya-charitamrita, Madhya 18.3–14](cc/madhya/18); [Nectar of Instruction 9](noi/9). The two fields’ names: Deena Bandhu Prabhu in his [Govardhan talks](talks).`},
+
+shivk:{st:`You might think that this pond belongs to Shiva. It doesn’t. <em>Shivaa</em>, with a long vowel at the end, is an old word for a jackal, and <em>khor</em> comes from a word for pond.
+
+A jackal is not an animal that anybody likes. He eats what others leave, he howls at night, and people throw stones at him. Once a shy young one came too near to the village, and the children found her. They chased her all the way to this place. She was terrified. She crept into a hole, and then it got worse, because they thought of smoke.
+
+But she had run in the right direction. Without knowing it she had come to the edge of Radha Kund. And one of Radha’s friends heard her crying.
+
+What Radha did then, you can read below. It is a small story about one frightened animal, and it is told in Braj by people who are frightened too. For this is where Radha Kund burns its dead. The old widows and the monks who came here to spend their last years know that they will be brought past this pond. They look at it and think: she came running for a jackal.`,
+hr:[['What pilgrims do',`They stand still for a moment. Please be quiet here and don’t take photographs, as there may be a funeral.`],['Something to remember',`Be kind to the animals you meet on the path, the dogs as well. This is the place to start.`]],
+sr:`Told by Deena Bandhu Prabhu in his [Govardhan talks](talks), from local tradition.`},
+
+kusum:{st:`<em>Kusum</em> means flower, and so does <em>suman</em>, the older name of this lake. All round it there used to be gardens. Radha Kund is a walk of half an hour from here, and at noon she would meet Krishna there. One doesn’t go to Krishna with empty hands. So on the way she and her friends stopped here to pick flowers, and sat on the bank to thread them.
+
+It was their own garden, the girls said, and boys had no business in it. “Your garden?” said Krishna, stepping out from behind a bush. “This is mine. And I have been looking for the thieves for weeks.” They would quarrel about it every morning, and the garlands took a long time to finish.
+
+Chaitanya Mahaprabhu came here too. He had just found Radha Kund and was still wet. He looked up, and across the fields he saw Govardhan for the first time in his life. He fell flat on the ground like a stick. Then he got up, put both arms round one of the stones, and was quite mad with joy. All the way to the town he was dancing.
+
+You can’t see the hill from here any more. People say that it is sinking into the ground, a little every day, because it misses Krishna so much.`,
+hr:[['What pilgrims do',`They take a few drops of water on the head, and bring a flower if they have one. Lie down flat here once, as Mahaprabhu did, and bow in the direction of the hill.`],['Good to know',`The great buildings are the memorials of a king, not temples. You can walk up and look at the painted ceilings. The steps into the water are steep and slippery, and the lake is deep.`],['When to come',`In the last hour before sunset, when the sandstone turns gold.`]],
+sr:`The gardens: Deena Bandhu Prabhu in his [Govardhan talks](talks). Mahaprabhu at Sumana Lake: [Chaitanya-charitamrita, Madhya 18.15–16](cc/madhya/18).`},
+
+narada:{st:`Narada travels through all the worlds with his vina and sings about Krishna. Every door is open to him, in heaven and on earth. There was only one place that he could not enter. When Krishna danced with the gopis in the evening no man was let in, not even a saint.
+
+Narada sat down and grieved about it. He was the teacher of half the world, and he knew that he was missing the best of all. So he went to Vrinda Devi, who looks after the forests of Braj, and asked her for help.
+
+Vrinda took him by the hand, led him to the lake of flowers, and pushed him under in one corner. Out of the water came a young gopi, looking about her in surprise. Vrinda gave her the name Naradi, and a job. She was to guard one of the gates of the dance, here on the side of Govardhan. From there she could see everything. Afterwards Vrinda dipped her into the other corner, and there stood Narada again with his beard and his vina.
+
+He stayed here for a long time and wrote about what he had seen. Love for God, he says in his book, is like nectar. Whoever finds it is satisfied, and wants nothing more. If you want to know what it looks like, think of the gopis of Braj.`,
+hr:[['What pilgrims do',`They bow to Narada and sit by the water. He is the teacher of Vyasa, who wrote the Bhagavatam, and so he is the great-grandfather of everybody who tells stories about Krishna.`],['How to get here',`It lies about 400 metres off the main road, along a dirt track. Go by daylight, and not alone.`]],
+pr:`Srila Prabhupada began to translate Narada’s book on devotion, the Narada Bhakti Sutra. He called Narada the teacher of the teachers. When Vyasa had written nearly all the holy books and was still unhappy, it was Narada who told him what was missing: he hadn’t yet told the story of Krishna.`,
+sr:`Told by Deena Bandhu Prabhu in his [Govardhan talks](talks), and in the tradition of Braj. The love of the gopis: Narada Bhakti Sutra 2–4 and 21.`},
+
+ratna:{st:`It was the night of Holi, with a full moon. Krishna and Balarama were singing in the forest, and the girls had forgotten everything else. Their hair had come loose and their shawls had slipped, and they did not notice. Radha was sitting here on a throne of jewels, a <em>ratna simhasana</em>.
+
+Somebody else had heard the music. Shankhachuda served Kuvera, the god of riches, and he had a jewel on his forehead. He saw the girls, and he thought that rich people can take what they like. He began to drive them away to the north, in front of everyone, as a thief drives off cows. They screamed for Krishna and Balarama.
+
+The two brothers pulled up trees and ran. “Don’t be afraid!” they shouted. Shankhachuda looked back, and it was as if Time and Death were coming after him. He left the girls and fled. Balarama stayed to look after them, and Krishna caught up with the thief and struck him with his fist. He came back with the shining stone in his hand, and gave it to his elder brother while all the girls were looking on.
+
+And Balarama, who understood things without being told, saw to it that the jewel reached Radha.`,
+hr:[['What pilgrims do',`They bow at the little shrine with the glittering stone, and take a look at Shyam Kuti close by. This is one of the quietest places on the whole walk.`],['Take care',`It lies among thorn trees, away from the road. Wear something on your feet if you are not used to thorns, and go in company.`]],
+sr:`[Krishna Book, chapter 34](kb/34) and [Srimad-Bhagavatam 10.34.20–32](sb/10/34). That it happened here, and the jewel’s way to Radha: tradition of the Gaudiya guides.`,dr:['The jewel in his head']},
+
+gwal:{st:`A <em>gwal</em> is a boy who looks after cows, and a <em>pokhar</em> is a pond that somebody has dug. At noon the cows lay down in the shade, and the boys sat here and opened their lunch bags.
+
+One day two of them were missing. Radha’s mother-in-law had been looking for a priest to say prayers to the sun with her daughter-in-law, and she had found two young brahmins from Mathura. They were very strict and very holy. One of them was dark and very handsome, and the other one was fat and kept thinking of his dinner. “We never even look at women,” they said. “But if it is really necessary…”
+
+Radha knew them at once. She pulled her veil over her face, so that nobody could see her laughing. The dark priest sang his prayers, and if you listened carefully they weren’t about the sun at all. He would not take any payment. “My teacher needs nothing,” said the fat one quickly. “But I will carry it for him.” And he tied everything into his cloth, a great many laddus and a golden locket.
+
+Then the two of them walked home. And there by the pond sat all the other boys, who were hungry, and they saw that Madhumangal had got much fatter since the morning.`,
+hr:[['What pilgrims do',`Sit in the shade and share what you have brought with the people next to you. That is the proper worship in this place.`],['Good to know',`We have guessed which pond it is. Ask for Gwal Pokhara, near Shyam Kuti.`]],
+sr:`Told by Deena Bandhu Prabhu in his [Govardhan talks](talks). The worship of the sun is described in Krishnadas Kaviraj’s Govinda-lilamrita.`},
+
+kilol:{st:`Most places in Braj remember something great: a demon killed, a mountain lifted, a god who bowed down. Here they only remember a good swim.
+
+<em>Kilol</em> means playing about for no reason at all. On hot days Krishna and the cowherd boys threw their clothes on the bank and jumped in. They pulled each other under, splashed, and raced to the other side, and whoever lost had to carry the winner on his back. The Bhagavatam says that the boys sometimes carried Krishna, and that sometimes he lost and had to carry them. He is the one whom the greatest yogis can’t reach, not even in their thoughts.
+
+On other days it was Radha and her friends who came. Then the two sides fought with water, and it was never quite clear who had won.
+
+Why should God want to play? Our teachers say that he doesn’t do it to get anything. A child who is happy jumps about, and it has no purpose. Krishna is so full of joy that he plays. And he would rather have friends who splash him in the face than people who are afraid of him.`,
+hr:[['What pilgrims do',`Sit on the steps and put your feet up. Children are welcome here, and so is laughing.`],['Good to know',`No map we found names the pond, and we may have put it a few hundred metres wrong. Ask for Kilol Bihari.`]],
+sr:`Tradition of Govardhan. The games: [Srimad-Bhagavatam 10.18](sb/10/18), where Krishna carries his friend Shridama, and [10.33.22–24](sb/10/33), where he plays in the water.`},
+
+mukhar:{st:`“I am this hill,” Krishna said, when the people of Braj brought their mountain of food. And he put out his hands and ate. If the hill eats, he has to have a mouth, and this is it. <em>Mukharavinda</em> means a face like a lotus.
+
+If you know how he lies, you can find your way. The hill is like a cow lying down with her head turned back. Her tail is far away in the south, where you met Lautha. Her eyes are the two ponds, Radha Kund and Shyam Kund. And her mouth is here by Manasi Ganga. So when people walk round Govardhan they walk round a living being. They began at the shoulder and passed the tail, and now they look him in the face.
+
+Jatipura, on the other side, has a mouth as well. The people there are quite sure that theirs is the right one. Our teachers have always come here. But nobody has to quarrel about it. Everything in Krishna can do everything. He can eat with his eyes and hear with his hands. If you offer him something, he will find a mouth.`,
+hr:[['What pilgrims do',`At the door you can buy a small clay pot of milk, a coconut, incense and red powder. Go in, pour the milk slowly over the stone, and say a prayer of your own. Then ring the bell.`],['Look for',`One stone with round coloured marks like the eyes of a peacock feather. And the steps at the back, which go straight down into Manasi Ganga.`],['Good to know',`It is often crowded, and you may be asked for donations. A polite no is fine.`]],
+pr:`In the Krishna Book Srila Prabhupada writes that Krishna showed himself as the hill to make one thing clear. He and Govardhan are the same, and food that is given to Govardhan is eaten by Krishna.`,
+sr:`[Krishna Book, chapter 24](kb/24). The two mouths: Deena Bandhu Prabhu in his [Govardhan talks](talks). That each of Krishna’s limbs can do everything: [Brahma-samhita 5.32](bs/5/32).`},
+
+hari:{st:`Radha and her friends had cooked, dressed and come to the meeting place, and Krishna wasn’t there. They waited. The food grew cold. At last they didn’t call him by any of their own names for him, the thief, the black one, the one who is always late. They called “Hari! Haridev!”, as one calls to God.
+
+And so he came as God, and as a child. He stood before them as he had stood in the great storm, seven years old, with his left arm up and the hill on his hand, and with the flute in his belt. They looked at him and forgot that they had been angry.
+
+Haridev is the lord of Govardhan town. Vajra, Krishna’s great-grandson, is said to have put up four great deities of Krishna in Braj, and this was one of them. In the 1500s a prince of Amer built him this tall temple of red stone.
+
+Chaitanya Mahaprabhu came here straight from the lake, and when he saw Haridev he began to dance. The whole town ran to look. He spent the night in this temple. But he couldn’t sleep, because he was thinking of Gopal up on the hill, where he would not set his foot.`,
+hr:[['What pilgrims do',`First Manasi Ganga, then Haridev: that is the order the old books give for the walk round the hill. People ask him to let them finish it, or thank him if they have. Groups of devotees like to have a long kirtan here.`],['Good to know',`The temple stands in a lane behind the lake, and it is easy to walk past. In the middle of the day it is closed, like most temples in Braj.`]],
+sr:`The call: tradition of Haridev. Mahaprabhu’s visit: [Chaitanya-charitamrita, Madhya 18.17–25](cc/madhya/18).`},
+
+brahmak:{st:`Brahma made the world, and he has four heads to think with. One day he looked down and saw Krishna having a picnic with his friends. Krishna bit into a laddu, found it good, and put the rest into another boy’s mouth. Brahma was shocked. Was that supposed to be God?
+
+He decided to test him. He stole the calves and hid them, and then all the boys. Krishna only smiled, and became every one of them himself. When Brahma came back after a year and saw it, all his four heads bowed down, and his tears washed Krishna’s feet. Here at Govardhan, people say, he bathed him too, and this pond is that water.
+
+But something stayed in Brahma’s mind. Every day we offer food to Krishna, and we trust that he eats it, though we never see a bite missing. Those boys had got a laddu with the marks of his teeth in it! How could he get some of that? He could hardly sit down among them with his beards and his crown. So he made himself a small fish and hid in this pond, where the boys used to wash their hands after eating. A few crumbs would surely fall from Krishna’s fingers.
+
+Krishna came. He looked at the water, and he smiled. Then he scooped up a handful and washed his hands over the dry ground.`,
+hr:[['What pilgrims do',`They take a drop of water on the head and ask for Brahma’s second thoughts rather than his first ones. Chaitanya Mahaprabhu had his lunch here when he came to Govardhan.`],['Something to think about',`Why didn’t he let Brahma have a crumb? Deena Bandhu Prabhu says that nobody gets into Braj by being clever or important. You get in by following the people who live here.`]],
+sr:`[Krishna Book, chapters 13](kb/13) and [14](kb/14). The fish: Deena Bandhu Prabhu in his [Govardhan talks](talks). Mahaprabhu’s lunch: [Chaitanya-charitamrita, Madhya 18.21](cc/madhya/18/21).`},
+});
+const plA1=s=>s.replace(/\[([^\]]+)\]\(([^)]+)\)/g,(m,a,u)=>`<a href="${u==='talks'?'https://audio.iskcondesiretree.com/':u.startsWith('http')?u:'https://vedabase.io/en/library/'+u+'/'}" target="_blank" rel="noopener">${a}</a>`),
+ plS=p=>{const o=PLS[p.id];return o?o.st.split(/\n\s*\n/).map(x=>`<p>${x.trim()}</p>`).join(''):`<p>${p.story}</p>`},
+ // a recording of something told above that is kept under another place would otherwise be lost
+ plV=id=>{const o=PLS[id];return((MORE[id]||[])[2]||[]).filter(m=>o.dr&&o.dr.includes(m[0])&&HAT[m[5]]&&HAT[m[5]].p!==id).map(m=>hrow(HAT[m[5]])).join('')},
+ plR=p=>{const o=PLS[p.id];return o?`<p class="src">Where this comes from: ${plA1(o.sr)}</p>${plV(p.id)}`:''},
+ plH=p=>{const o=PLS[p.id];return o?`<h3>When you are here</h3><dl class="who">${o.hr.map(h=>`<div><dt>${h[0]}</dt><dd>${h[1]}</dd></div>`).join('')}</dl>${o.pr?`<h3>Srila Prabhupada</h3><p>${o.pr}</p>`:''}`:''},
+ plE=p=>PLS[p.id]&&PLS[p.id].se||p.see,
+ plM=id=>{const o=PLS[id],d=o&&o.dr||[];return m=>!d.includes(m[0])};
+// the same for the Near me page
+function PLX(p){return plR(p)+whyB(p.id)+plH(p)+limB(p.id)+moreB(p.id)+deiB(p.id)}
 const mmss=s=>(s/60|0)+':'+String(Math.floor(s%60)).padStart(2,'0'),hrow=h=>`<button class="row hear" data-hear="${h.id}"><i aria-hidden="true"></i><span>${h.t}<small>${h.n>1?`Part ${h.k} of ${h.n}. `:""}${h.d}</small></span><em>${mmss(h.s)}</em></button>`;
 const vrow=v=>`<a class="row vid" href="https://www.youtube.com/watch?v=${v[0]}" target="_blank" rel="noopener"><span>${v[1]}<small>${v[3]}</small></span><em>${v[2]}</em></a>`;
 const hbox=id=>{const L=HEAR.filter(h=>h.p===id);const v=VIDS.find(g=>g.p===id);return(L.length?`<h3>Hear Deena Bandhu Prabhu tell it</h3>${L.slice(0,4).map(hrow).join('')}${L.length>4?`<div hidden>${L.slice(4).map(hrow).join('')}</div><button class="row" data-hmore><span>More stories here<small>${L.length-4} more short recordings</small></span></button>`:''}`:'')+(v?`<h3>Watch him on YouTube</h3>${v.v.slice(0,4).map(vrow).join('')}`:'')};
@@ -5871,7 +6290,7 @@ const WHERE=(()=>{
   none:()=>`<p class="nh1">This browser can’t tell where you are</p><p>Open Braj in Safari or Chrome on your phone, and try there.</p><button class="row" data-x="demo"><span>Try a practice walk<small>As if you stood at Kusum Sarovar</small></span></button>`};
  // ---- one place, read while standing in front of it
  const far1=o=>{const f=W.fix;if(!f||W.mode!=='here')return'';const d=dist(f.la,f.lo,o.la,o.lo),b=bear(f.la,f.lo,o.la,o.lo);return d<rOf(o.id)?'<b>You are here</b>':`${arrow(b)}<span><b>${ROUGH.has(o.id)?'about ':''}${say(d)}</b> ${W.hd==null||d>3000?word(b):turnW(b)}${d<8000?`, about ${mins(d*1.25)} on foot`:''}</span>`};
- const page=o=>`<p class="hi">${o.p.hi}</p><p class="nf">${far1(o)}</p><div class="nab">${W.near===o.id?'':`<a href="${go(o.la,o.lo)}" target="_blank" rel="noopener">Show me the way</a>`}<button data-x="model">See it in the model</button></div>${ROUGH.has(o.id)?'<p class="nq">We are not sure of the exact spot of this one. Ask a Brijbasi when you are close.</p>':''}<div class="sty"><h3>The story</h3><p>${o.p.story}</p></div>${typeof PLX==='function'?PLX(o.p):''}<h3>What you will find</h3><p>${o.p.see}</p>${MORE1(o.id)}`;
+ const page=o=>`<p class="hi">${o.p.hi}</p><p class="nf">${far1(o)}</p><div class="nab">${W.near===o.id?'':`<a href="${go(o.la,o.lo)}" target="_blank" rel="noopener">Show me the way</a>`}<button data-x="model">See it in the model</button></div>${ROUGH.has(o.id)?'<p class="nq">We are not sure of the exact spot of this one. Ask a Brijbasi when you are close.</p>':''}<div class="sty"><h3>The story</h3>${plS(o.p)}</div>${typeof PLX==='function'?PLX(o.p):''}<h3>What you will find</h3><p>${plE(o.p)}</p>${MORE1(o.id)}`;
  const MORE1=id=>{const L=HEAR.filter(h=>h.p===id).slice(0,6);return L.length?`<h3>Hear Deena Bandhu Prabhu tell it</h3><p class="src">Recordings need a signal.</p>${L.map(hrow).join('')}`:''};
  const paint=force=>{if(!W.on)return;dirty=1;const b=q('.nb'),o=W.pg&&BY[W.pg];b.style.setProperty('--h',Math.round(W.hd||0));el.className=(o?'pg ':'')+'m-'+W.mode;q('h2').textContent=o?o.p.name:'Near me';q('.nbk').hidden=!o;
   if(o){if(ls!=='p'+o.id){ls='p'+o.id;b.innerHTML=page(o);b.scrollTop=0}else{const n=b.querySelector('.nf'),t=far1(o);if(n&&n.t!==t){n.t=t;n.innerHTML=t}}return}
@@ -5925,7 +6344,7 @@ const WHERE=(()=>{
   const up=e=>{const n=T.get(e.pointerId);T.delete(e.pointerId);d0=0;if(n&&e.type==='pointerup'&&mv<=6&&W.hit){const h=W.hit.map(x=>({x,d:Math.hypot(x.x-n[0],x.y-n[1])})).sort((a,b)=>a.d-b.d)[0];if(h&&h.d<26)to1(h.x.o.id)}};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
   cv.addEventListener('wheel',e=>{e.preventDefault();const[x,y]=pos(e);zoom(Math.exp(-e.deltaY*.0016),x,y)},{passive:false})}
  addEventListener('resize',()=>dirty=1);
- const box=id=>{const g=GEO[id];if(!g)return'';const f=W.fix&&!W.fix.demo&&W.mode==='here'?W.fix:null,d=f&&dist(f.la,f.lo,...g);return`<h3>If you are in Braj</h3><button class="row" data-near="1"><span>What is near me<small>${f?`You are ${ROUGH.has(id)?'about ':''}${say(d)} from here`:'Your distance from each holy place, and its story when you reach it'}</small></span></button><a class="row" href="${go(...g)}" target="_blank" rel="noopener"><span>Show me the way here<small>Opens your map app</small></span></a>`};
+ const box=id=>{const g=GEO[id];if(!g)return'';const f=W.fix&&!W.fix.demo&&W.mode==='here'?W.fix:null,d=f&&dist(f.la,f.lo,...g);return`<h3>If you are in Braj</h3><button class="row" data-near="1"><span>What is near me<small>${f?`You are ${ROUGH.has(id)?'about ':''}${say(d)} from here`:'Your distance from each holy place, and its story when you reach it'}</small></span></button><a class="row vid" href="${go(...g)}" target="_blank" rel="noopener"><span>Show me the way here<small>Opens your map app</small></span></a>`};
  return{open,close,back,box,get on(){return W.on},W,demo,go:id=>GEO[id]?go(...GEO[id]):'',dist,maps,at,got,BY}})();
 // ---------- The phone's back button (and Escape) closes the topmost open thing, one step at a time.
 // The browser history holds one entry for each open thing, so back always has exactly that many steps to take.
